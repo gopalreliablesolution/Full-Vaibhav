@@ -1,11 +1,15 @@
 import { Router } from 'express';
 import { Application } from '../models/Application';
 import { Category } from '../models/Category';
+import { Certification } from '../models/Certification';
 import { FinishedProduct } from '../models/FinishedProduct';
+import { Language } from '../models/Language';
+import { Navigation } from '../models/Navigation';
 import { Page } from '../models/Page';
 import { Product } from '../models/Product';
 import { Redirect } from '../models/Redirect';
 import { Setting } from '../models/Setting';
+import { UiString } from '../models/UiString';
 
 const router = Router();
 
@@ -13,6 +17,51 @@ router.get('/settings', async (_req, res, next) => {
   try {
     const settings = await Setting.findOne({ key: 'global' }).lean();
     res.json({ settings });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/languages', async (_req, res, next) => {
+  try {
+    const languages = await Language.find({ enabled: true }).sort({ order: 1 }).lean();
+    res.json({ languages });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/ui-strings/:locale', async (req, res, next) => {
+  try {
+    const locale = req.params.locale;
+    const rows = await UiString.find().lean();
+    const overrides: Record<string, string> = {};
+    for (const row of rows) {
+      const val = (row.values as unknown as Record<string, string>)?.[locale] || row.values?.en;
+      if (val) overrides[row.key] = val;
+    }
+    res.json({ locale, overrides });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/navigation/:menu', async (req, res, next) => {
+  try {
+    const nav = await Navigation.findOne({ menu: req.params.menu }).lean();
+    res.json({ navigation: nav });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/certifications', async (_req, res, next) => {
+  try {
+    const certifications = await Certification.find({
+      proofVerified: true,
+      visible: true,
+    }).lean();
+    res.json({ certifications });
   } catch (err) {
     next(err);
   }
@@ -159,6 +208,21 @@ router.get('/pages/:slug', async (req, res, next) => {
       return;
     }
     res.json({ page });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/sitemap-data', async (_req, res, next) => {
+  try {
+    const [categories, products, finishedProducts, applications, languages] = await Promise.all([
+      Category.find({ isPublished: true }).select('slug updatedAt translationStatus').lean(),
+      Product.find({ isPublished: true }).select('slug updatedAt').lean(),
+      FinishedProduct.find({ isPublished: true }).select('slug updatedAt').lean(),
+      Application.find({ isPublished: true }).select('slug kind updatedAt').lean(),
+      Language.find({ enabled: true }).select('code').lean(),
+    ]);
+    res.json({ categories, products, finishedProducts, applications, languages });
   } catch (err) {
     next(err);
   }

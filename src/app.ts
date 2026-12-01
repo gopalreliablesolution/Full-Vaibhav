@@ -30,10 +30,13 @@ export function createApp() {
     res.json({ status: 'ok', service: 'vaibhav-silks-backend', timestamp: new Date().toISOString() });
   });
 
-  app.use('/api/auth', authRoutes);
-  app.use('/api/public', publicRoutes);
-  app.use('/api/enquiries', enquiryRoutes);
-  app.use('/api/admin', adminRoutes);
+  // v1 API routes + legacy /api aliases
+  for (const prefix of ['/api/v1', '/api']) {
+    app.use(`${prefix}/auth`, authRoutes);
+    app.use(`${prefix}/public`, publicRoutes);
+    app.use(`${prefix}/enquiries`, enquiryRoutes);
+    app.use(`${prefix}/admin`, adminRoutes);
+  }
 
   app.use(errorHandler);
   return app;

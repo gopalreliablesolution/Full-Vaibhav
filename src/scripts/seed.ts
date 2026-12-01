@@ -3,23 +3,32 @@ import { connectDatabase } from '../config/db';
 import { Application } from '../models/Application';
 import { Category } from '../models/Category';
 import { FinishedProduct } from '../models/FinishedProduct';
+import { Language } from '../models/Language';
+import { Page } from '../models/Page';
 import { Setting } from '../models/Setting';
 import { User } from '../models/User';
 
+const LANGUAGES = [
+  { code: 'en', name: 'English', nativeName: 'English', dir: 'ltr', enabled: true, isDefault: true, order: 1 },
+  { code: 'fr', name: 'French', nativeName: 'Français', dir: 'ltr', enabled: true, isDefault: false, order: 2 },
+  { code: 'ar', name: 'Arabic', nativeName: 'العربية', dir: 'rtl', enabled: true, isDefault: false, order: 3 },
+  { code: 'es', name: 'Spanish', nativeName: 'Español', dir: 'ltr', enabled: true, isDefault: false, order: 4 },
+];
+
 const FABRIC_CATEGORIES = [
-  'Chiffon',
-  'Crepe',
-  'Satin',
-  'Georgette',
-  'Voile',
-  'Metallic Jacquard',
-  'Self Jacquard',
-  'Viscose / Rayon',
-  'Nylon',
-  'Dobby & Chanderi',
-  'Slub & Linen-Look',
-  'Specialty',
-  'Uniform Fabrics',
+  { name: 'Chiffon', slug: 'chiffon', intro: 'Hi-Multi, Weightless, 60 Gram, Dani, Satin Chiffon & Nylon Chiffon qualities.' },
+  { name: 'Crepe', slug: 'crepe', intro: 'American Crepe, French Crepe, Moss Crepe, Satin Crepe & Viscose Natural Crepe.' },
+  { name: 'Satin', slug: 'satin', intro: 'Japanese Satin Crepe, Moss Satin, Dull Satin & Satin Plain qualities.' },
+  { name: 'Georgette', slug: 'georgette', intro: 'Russian Georgette, Lion Georgette & Uniform Georgette qualities.' },
+  { name: 'Voile', slug: 'voile', intro: 'Cotton Feel Voile qualities (synthetic woven construction stated accurately).' },
+  { name: 'Metallic Jacquard', slug: 'metallic-jacquard', intro: 'Metallic Chiffon, Metallic Satin & decorative jacquard qualities.' },
+  { name: 'Self Jacquard', slug: 'self-jacquard', intro: 'Self Jacquard Chiffon, Satin & French Crepe qualities.' },
+  { name: 'Viscose / Rayon', slug: 'viscose-rayon', intro: 'Spun viscose, natural crepe & digitally printed viscose/rayon qualities.' },
+  { name: 'Nylon', slug: 'nylon', intro: 'Nylon Chiffon, Dupatta Fabric & Mesh/Filter woven qualities.' },
+  { name: 'Dobby & Chanderi', slug: 'dobby-chanderi', intro: 'PV Dobby, PV Chanderi Dobby, Chanderi Chiffon & Tissue Chiffon.' },
+  { name: 'Slub & Linen-Look', slug: 'slub-linen-look', intro: 'Linen Slub, Poly Linen Slub & Poly Linen-look woven qualities.' },
+  { name: 'Specialty', slug: 'specialty', intro: 'Sofelene, Sapphire, Saffron Plus, Honey Silk, Rich Look & Semi Lazer.' },
+  { name: 'Uniform Fabrics', slug: 'uniform-fabrics', intro: 'Russian Georgette, 70x68 Georgette & Poly Crepe for uniform programs.' },
 ];
 
 const FINISHED_PRODUCTS = [
@@ -33,11 +42,23 @@ const FINISHED_PRODUCTS = [
 ];
 
 const REGIONS = [
-  { slug: 'north-africa', name: 'North Africa (Morocco, Algeria, Egypt)' },
-  { slug: 'gulf', name: 'Gulf & Middle East' },
-  { slug: 'west-africa', name: 'West Africa' },
-  { slug: 'east-africa', name: 'East Africa' },
-  { slug: 'african-wraps-headwear', name: 'African Wraps & Headwear' },
+  { slug: 'north-african-traditional-wear-fabrics', name: 'North African Traditional Wear Fabrics' },
+  { slug: 'gulf-traditional-wear-fabrics', name: 'Gulf Traditional Wear & Modest Fashion Fabrics' },
+  { slug: 'west-african-clothing-fabrics', name: 'West African Traditional Clothing Fabrics' },
+  { slug: 'east-african-clothing-fabrics', name: 'East African Traditional Clothing Fabrics' },
+  { slug: 'african-wraps-headwear', name: 'African Wraps & Headwear Fabrics' },
+];
+
+const APPLICATIONS = [
+  'Embroidery & Embellishment',
+  'Digital Printing',
+  'Modest Fashion',
+  'Scarves & Headwear',
+  'Traditional Clothing',
+  'Robes & Nightwear',
+  'Uniforms',
+  'Occasion Wear',
+  'Fashion Apparel',
 ];
 
 function toSlug(value: string): string {
@@ -51,7 +72,6 @@ function toSlug(value: string): string {
 async function seed() {
   await connectDatabase();
 
-  // 1. Default Super Admin
   const adminEmail = 'admin@vaibhavsilks.com';
   const existingAdmin = await User.findOne({ email: adminEmail });
   if (!existingAdmin) {
@@ -62,10 +82,12 @@ async function seed() {
       passwordHash,
       role: 'super_admin',
     });
-    console.log('[Seed] Created default super_admin:', adminEmail);
   }
 
-  // 2. Global Settings
+  for (const lang of LANGUAGES) {
+    await Language.findOneAndUpdate({ code: lang.code }, lang, { upsert: true });
+  }
+
   await Setting.findOneAndUpdate(
     { key: 'global' },
     {
@@ -91,15 +113,14 @@ async function seed() {
     { upsert: true }
   );
 
-  // 3. 13 Fabric Categories
   for (let i = 0; i < FABRIC_CATEGORIES.length; i++) {
-    const name = FABRIC_CATEGORIES[i];
-    const slug = toSlug(name);
+    const cat = FABRIC_CATEGORIES[i];
     await Category.findOneAndUpdate(
-      { slug },
+      { slug: cat.slug },
       {
-        slug,
-        name: { en: name },
+        slug: cat.slug,
+        name: { en: cat.name },
+        intro: { en: cat.intro },
         order: i + 1,
         isPublished: true,
       },
@@ -107,39 +128,44 @@ async function seed() {
     );
   }
 
-  // 4. 7 Finished Products
   for (let i = 0; i < FINISHED_PRODUCTS.length; i++) {
     const name = FINISHED_PRODUCTS[i];
-    const slug = toSlug(name);
     await FinishedProduct.findOneAndUpdate(
-      { slug },
-      {
-        slug,
-        name: { en: name },
-        order: i + 1,
-        isPublished: true,
-      },
+      { slug: toSlug(name) },
+      { slug: toSlug(name), name: { en: name }, order: i + 1, isPublished: true },
       { upsert: true }
     );
   }
 
-  // 5. 5 Regional Landing Pages
   for (let i = 0; i < REGIONS.length; i++) {
     const region = REGIONS[i];
     await Application.findOneAndUpdate(
       { slug: region.slug },
-      {
-        slug: region.slug,
-        kind: 'region',
-        name: { en: region.name },
-        order: i + 1,
-        isPublished: true,
-      },
+      { slug: region.slug, kind: 'region', name: { en: region.name }, order: i + 1, isPublished: true },
       { upsert: true }
     );
   }
 
-  console.log('[Seed] Completed Vaibhav Silks initial seed.');
+  for (let i = 0; i < APPLICATIONS.length; i++) {
+    const appName = APPLICATIONS[i];
+    await Application.findOneAndUpdate(
+      { slug: toSlug(appName) },
+      { slug: toSlug(appName), kind: 'application', name: { en: appName }, order: i + 1, isPublished: true },
+      { upsert: true }
+    );
+  }
+
+  await Page.findOneAndUpdate(
+    { slug: 'about-us' },
+    {
+      slug: 'about-us',
+      title: { en: 'About Vaibhav Silks' },
+      isPublished: true,
+    },
+    { upsert: true }
+  );
+
+  console.log('[Seed] Completed Vaibhav Silks v2 seed.');
   process.exit(0);
 }
 
