@@ -94,7 +94,7 @@ export function CurtainScrollShell({
         onComplete: () => {
           setTimeout(() => {
             busyRef.current = false;
-          }, 250);
+          }, 50);
         },
       });
 
