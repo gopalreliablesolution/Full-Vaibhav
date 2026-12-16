@@ -182,7 +182,7 @@ export const formDefinitionSchema = z.object({
 export const enquiryStatusSchema = z.object({
   key: z.string().min(1).max(40).toLowerCase(),
   label: localizedMapSchema,
-  color: z.string().regex(/^#[0-9a-fA-F]{3,8}$/).default('#0072BC'),
+  color: z.string().regex(/^#[0-9a-fA-F]{3,8}$/).optional().default(''),
   order: z.coerce.number().int().default(0),
   isDefault: z.boolean().default(false),
   isTerminal: z.boolean().default(false),

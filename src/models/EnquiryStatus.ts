@@ -16,7 +16,7 @@ const enquiryStatusSchema = new Schema<IEnquiryStatus>(
   {
     key: { type: String, required: true, unique: true, lowercase: true, trim: true },
     label: { type: Schema.Types.Mixed, default: () => ({}) },
-    color: { type: String, default: '#0072BC' },
+    color: { type: String, default: '' },
     order: { type: Number, default: 0 },
     isDefault: { type: Boolean, default: false },
     isTerminal: { type: Boolean, default: false },
