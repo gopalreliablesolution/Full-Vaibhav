@@ -455,9 +455,35 @@ export function SecurityAndOpsPanel() {
         <div className="rounded-[var(--adm-radius-lg)] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-5">
           <h2 className="text-sm font-bold">Active Sessions ({sessions.length})</h2>
           <ul className="mt-3 max-h-40 space-y-2 overflow-y-auto text-xs">
-            {sessions.map((s) => (
-              <li key={s._id} className="flex items-center justify-between border-b border-[var(--adm-border)] pb-1.5">
-                <span className="truncate">{s.userAgent || 'Browser'} ({s.ip})</span>
+            {sessions.map((s) => {
+              const ua = s.userAgent || '';
+              const browser = ua.includes('Edg/')
+                ? 'Edge'
+                : ua.includes('Chrome/')
+                  ? 'Chrome'
+                  : ua.includes('Firefox/')
+                    ? 'Firefox'
+                    : ua.includes('Safari/')
+                      ? 'Safari'
+                      : ua.includes('node')
+                        ? 'API Client'
+                        : 'Browser';
+              const os = ua.includes('Android')
+                ? 'Android'
+                : ua.includes('iPhone') || ua.includes('iPad')
+                  ? 'iOS'
+                  : ua.includes('Windows')
+                    ? 'Windows'
+                    : ua.includes('Mac OS')
+                      ? 'macOS'
+                      : ua.includes('Linux')
+                        ? 'Linux'
+                        : 'Device';
+              return (
+              <li key={s._id} className="flex items-center justify-between gap-2 border-b border-[var(--adm-border)] pb-1.5">
+                <span className="truncate font-medium">
+                  {browser} on {os} <span className="text-[var(--adm-muted)]">({s.ip || 'local'})</span>
+                </span>
                 <button
                   type="button"
                   onClick={async () => {
@@ -465,12 +491,13 @@ export function SecurityAndOpsPanel() {
                     setSessions((prev) => prev.filter((x) => x._id !== s._id));
                     toast.success('Session revoked');
                   }}
-                  className="text-red-500 hover:underline"
+                  className="shrink-0 text-red-500 hover:underline"
                 >
                   Revoke
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </div>
       </div>
@@ -478,6 +505,9 @@ export function SecurityAndOpsPanel() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-[var(--adm-radius-lg)] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-5">
           <h2 className="text-sm font-bold">404 Paths Log ({notFoundLogs.length})</h2>
+          {notFoundLogs.length === 0 ? (
+            <p className="mt-3 text-xs text-[var(--adm-muted)]">No broken 404 URLs recorded yet.</p>
+          ) : (
           <ul className="mt-3 max-h-56 space-y-2 overflow-y-auto text-xs">
             {notFoundLogs.map((n) => (
               <li key={n._id} className="flex items-center justify-between border-b border-[var(--adm-border)] pb-1.5">
@@ -499,6 +529,7 @@ export function SecurityAndOpsPanel() {
               </li>
             ))}
           </ul>
+          )}
         </div>
 
         <div className="rounded-[var(--adm-radius-lg)] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-5">

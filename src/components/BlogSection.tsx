@@ -10,7 +10,7 @@ import { PAGE_STRINGS } from '@/lib/page-i18n';
 const ARTICLES_BASE = [
   { image: '/images/hero-fabric-rolls.jpg', href: '#quote' },
   { image: '/images/quality-banner.jpg', href: '#quote' },
-  { image: '/images/faq-1.jpg', href: '#quote' },
+  { image: '/images/sectors/s5.jpg', href: '#quote' },
   { image: '/images/faq-2.jpg', href: '#quote' },
   { image: '/images/faq-3.jpg', href: '#quote' },
 ];
@@ -116,7 +116,7 @@ export function BlogSection() {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          className={`mt-12 flex select-none gap-6 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+          className={`mt-9 flex select-none gap-6 overflow-x-auto pb-4 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
             dragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
         >
@@ -149,7 +149,7 @@ export function BlogSection() {
                   {post.title}
                 </h3>
                 <p className="mt-3 text-xs font-medium text-[#64748B] group-hover:text-[#0F172A]">
-                  {t.readGuide} →
+                  {t.readGuide}
                 </p>
               </div>
             </Link>

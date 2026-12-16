@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
 import { FABRIC_CATEGORIES, toSlug } from '@/data/catalogue';
+import { localizeCategory } from '@/lib/catalogue-i18n';
 import { Locale } from '@/lib/i18n';
 import { PAGE_STRINGS } from '@/lib/page-i18n';
 import { buildMetadata } from '@/lib/seo';
@@ -22,8 +23,8 @@ export default async function FabricsHubPage({ params }: { params: Promise<{ loc
   const { locale } = await params;
   const loc = locale as Locale;
   const t = PAGE_STRINGS[loc].fabrics;
-  const gridCategories = FABRIC_CATEGORIES.slice(0, 12);
-  const uniformCategory = FABRIC_CATEGORIES[12];
+  const gridCategories = FABRIC_CATEGORIES.slice(0, 12).map((c) => localizeCategory(c, loc));
+  const uniformCategory = FABRIC_CATEGORIES[12] ? localizeCategory(FABRIC_CATEGORIES[12], loc) : undefined;
 
   return (
     <div className="min-h-screen bg-white">

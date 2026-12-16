@@ -18,7 +18,6 @@ import {
   LogOut,
   Mail,
   Menu,
-  Moon,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
@@ -27,7 +26,6 @@ import {
   Settings,
   Shield,
   Sliders,
-  Sun,
   Tag,
   X,
 } from 'lucide-react';
@@ -68,52 +66,50 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [{ key: 'overview', label: 'Dashboard', icon: LayoutDashboard }],
   },
   {
-    heading: 'Content',
+    heading: 'Website Content',
     items: [
-      { key: 'pages', label: 'Page Builder', icon: FileText },
-      { key: 'media', label: 'Media Library', icon: ImageIcon },
+      { key: 'pages', label: 'Pages & Sections', icon: FileText },
+      { key: 'media', label: 'Media & Photos', icon: ImageIcon },
       { key: 'certifications', label: 'Certifications', icon: Award },
     ],
   },
   {
-    heading: 'Catalogue',
+    heading: 'Product Catalogue',
     items: [
-      { key: 'categories', label: 'Categories', icon: FolderTree },
-      { key: 'products', label: 'Products', icon: Package },
-      { key: 'finished-products', label: 'Finished Lines', icon: Layers },
-      { key: 'applications', label: 'Applications', icon: Globe },
-      { key: 'attributes', label: 'Attributes', icon: Sliders },
+      { key: 'categories', label: 'Fabric Categories', icon: FolderTree },
+      { key: 'products', label: 'Fabric Products', icon: Package },
+      { key: 'finished-products', label: 'Finished Products', icon: Layers },
+      { key: 'applications', label: 'Markets & Applications', icon: Globe },
+      { key: 'attributes', label: 'Product Specs', icon: Sliders },
     ],
   },
   {
-    heading: 'Forms & Leads',
+    heading: 'Enquiries',
     items: [
-      { key: 'submissions', label: 'Enquiries CRM', icon: ClipboardList, badgeKey: 'submissions' },
-      { key: 'forms', label: 'Form Builder', icon: CheckCircle2 },
-      { key: 'enquiry-statuses', label: 'Statuses', icon: Tag },
+      { key: 'submissions', label: 'Enquiries (CRM)', icon: ClipboardList, badgeKey: 'submissions' },
+      { key: 'enquiry-statuses', label: 'Enquiry Statuses', icon: Tag },
     ],
   },
   {
-    heading: 'Localization',
+    heading: 'Languages (EN / FR / AR / ES)',
     items: [
-      { key: 'languages', label: 'Languages', icon: Globe },
-      { key: 'translations', label: 'Translations', icon: Languages, badgeKey: 'missingTranslations' },
+      { key: 'translations', label: 'Site Text & Translations', icon: Languages, badgeKey: 'missingTranslations' },
     ],
   },
   {
-    heading: 'Marketing & SEO',
+    heading: 'Email & SEO',
     items: [
       { key: 'email-templates', label: 'Email Templates', icon: Mail },
-      { key: 'email-rules', label: 'Email Rules', icon: Send },
-      { key: 'redirects', label: 'Redirects & 404s', icon: Link2 },
+      { key: 'email-rules', label: 'Auto-Reply Rules', icon: Send },
+      { key: 'redirects', label: 'URL Redirects & 404s', icon: Link2 },
     ],
   },
   {
     heading: 'Settings & Access',
     items: [
-      { key: 'settings', label: 'Settings', icon: Settings },
-      { key: 'roles', label: 'Roles & Users', icon: Shield },
-      { key: 'security', label: 'Audit & Security', icon: History },
+      { key: 'settings', label: 'Site Settings', icon: Settings },
+      { key: 'roles', label: 'Users & Permissions', icon: Shield },
+      { key: 'security', label: 'Security & Activity', icon: History },
     ],
   },
 ];
@@ -139,16 +135,7 @@ export function AdminShell({
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [dark, setDark] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
-
-  useEffect(() => {
-    const saved = localStorage.getItem('vs_admin_dark') === 'true';
-    if (saved) {
-      const raf = requestAnimationFrame(() => setDark(true));
-      return () => cancelAnimationFrame(raf);
-    }
-  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -161,45 +148,42 @@ export function AdminShell({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  function toggleDark() {
-    const next = !dark;
-    setDark(next);
-    localStorage.setItem('vs_admin_dark', String(next));
-  }
-
   const activeItem = ADMIN_NAV_GROUPS.flatMap((g) => g.items).find((i) => i.key === activeTab);
 
   const sidebarBody = (
-    <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center justify-between border-b border-[var(--adm-border)] px-4">
-        {!collapsed && (
-          <span className="truncate text-sm font-bold tracking-tight text-[var(--adm-text)]">
-            Vaibhav Silks CMS
-          </span>
+    <div className="flex h-full flex-col bg-[#0B2A4A] text-white">
+      <div
+        className={`flex h-14 items-center border-b border-white/10 bg-white text-[#0B2A4A] ${
+          collapsed ? 'justify-center px-2' : 'justify-between px-4'
+        }`}
+      >
+        {!collapsed ? (
+          <div className="flex items-center gap-2.5 truncate">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/vaibhav-logo.svg" alt="Vaibhav Silks" className="h-8 w-auto shrink-0" />
+            <span className="truncate text-sm font-bold tracking-tight text-[#0B2A4A]">
+              Vaibhav Silks
+            </span>
+          </div>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/images/vaibhav-logo.svg" alt="Vaibhav Silks" className="h-7 w-7 object-contain" />
         )}
-        <button
-          type="button"
-          onClick={() => setCollapsed((c) => !c)}
-          aria-label="Toggle sidebar"
-          className="hidden h-8 w-8 items-center justify-center rounded-lg text-[var(--adm-muted)] hover:bg-[var(--adm-surface-2)] lg:inline-flex"
-        >
-          {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-        </button>
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
           aria-label="Close navigation"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--adm-muted)] lg:hidden"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 lg:hidden"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <nav className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4" aria-label="Admin navigation">
+      <nav className="admin-sidebar-scroll flex-1 space-y-5 overflow-y-auto px-2.5 py-4" aria-label="Admin navigation">
         {ADMIN_NAV_GROUPS.map((group) => (
           <div key={group.heading}>
             {!collapsed && (
-              <p className="mb-1.5 px-2.5 text-[10px] font-bold uppercase tracking-wider text-[var(--adm-muted)]">
+              <p className="mb-1.5 px-2.5 text-[10px] font-bold uppercase tracking-wider text-sky-200/70">
                 {group.heading}
               </p>
             )}
@@ -219,8 +203,8 @@ export function AdminShell({
                     }}
                     className={`flex w-full items-center justify-between rounded-[var(--adm-radius)] px-2.5 py-2 text-xs font-medium transition ${
                       isActive
-                        ? 'bg-[var(--adm-primary)] text-[var(--adm-primary-fg)] shadow-sm'
-                        : 'text-[var(--adm-text)] hover:bg-[var(--adm-surface-2)]'
+                        ? 'bg-[#0072BC] text-white shadow-sm'
+                        : 'text-slate-100 hover:bg-white/10'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 truncate">
@@ -231,8 +215,8 @@ export function AdminShell({
                       <span
                         className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                           isActive
-                            ? 'bg-white/20 text-white'
-                            : 'bg-[var(--adm-surface-2)] text-[var(--adm-muted)]'
+                            ? 'bg-white/25 text-white'
+                            : 'bg-white/15 text-sky-100'
                         }`}
                       >
                         {badgeVal}
@@ -247,9 +231,9 @@ export function AdminShell({
       </nav>
 
       {!collapsed && (
-        <div className="border-t border-[var(--adm-border)] p-3 text-xs">
-          <p className="truncate font-semibold text-[var(--adm-text)]">{userEmail || 'Admin'}</p>
-          <p className="text-[11px] uppercase text-[var(--adm-muted)]">{userRole || 'super_admin'}</p>
+        <div className="border-t border-white/10 px-4 py-3 text-xs">
+          <p className="truncate font-semibold text-white">{userEmail || 'Admin'}</p>
+          <p className="text-[11px] uppercase text-sky-200/75">{userRole || 'super_admin'}</p>
         </div>
       )}
     </div>
@@ -257,7 +241,7 @@ export function AdminShell({
 
   return (
     <div
-      className={`admin-shell flex min-h-screen w-full ${dark ? 'dark' : ''}`}
+      className="admin-shell flex min-h-screen w-full"
       style={
         sitePrimaryColor
           ? ({ '--adm-site-primary': sitePrimaryColor } as React.CSSProperties)
@@ -268,7 +252,7 @@ export function AdminShell({
 
       {/* Desktop Sticky Sidebar */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 border-r border-[var(--adm-border)] bg-[var(--adm-surface)] transition-all duration-200 lg:block ${
+        className={`sticky top-0 hidden h-screen shrink-0 border-r border-[#0B2A4A] bg-[#0B2A4A] transition-all duration-200 lg:block ${
           collapsed ? 'w-[68px]' : 'w-[264px]'
         }`}
       >
@@ -279,7 +263,7 @@ export function AdminShell({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
           <div className="fixed inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <aside className="fixed inset-y-0 left-0 z-50 w-[264px] border-r border-[var(--adm-border)] bg-[var(--adm-surface)]">
+          <aside className="fixed inset-y-0 left-0 z-50 w-[264px] border-r border-[#0B2A4A] bg-[#0B2A4A]">
             {sidebarBody}
           </aside>
         </div>
@@ -297,6 +281,15 @@ export function AdminShell({
             >
               <Menu className="h-4 w-4" />
             </button>
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              aria-label="Toggle sidebar"
+              className="hidden h-8 w-8 items-center justify-center rounded-lg text-[var(--adm-muted)] hover:bg-[var(--adm-surface-2)] hover:text-[var(--adm-text)] lg:inline-flex"
+            >
+              {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
+            <span className="hidden h-5 w-px bg-[var(--adm-border)] lg:block" aria-hidden="true" />
             <span className="text-xs font-semibold text-[var(--adm-muted)]">
               Admin <span className="mx-1">/</span>
               <span className="text-[var(--adm-text)]">{activeItem?.label || 'Dashboard'}</span>
@@ -324,15 +317,6 @@ export function AdminShell({
               <ExternalLink className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">View Site</span>
             </Link>
-
-            <button
-              type="button"
-              onClick={toggleDark}
-              aria-label="Toggle theme"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--adm-radius)] border border-[var(--adm-border)] text-[var(--adm-muted)] hover:bg-[var(--adm-surface-2)]"
-            >
-              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
 
             <button
               type="button"

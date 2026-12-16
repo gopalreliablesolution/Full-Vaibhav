@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { FABRIC_CATEGORIES, FINISHED_PRODUCTS } from '@/data/catalogue';
+import { localizeCategory, localizeFinished } from '@/lib/catalogue-i18n';
 import { DEFAULT_LOCALE, LOCALE_LABELS, Locale, SUPPORTED_LOCALES, UI_STRINGS } from '@/lib/i18n';
 
 export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
@@ -122,7 +123,9 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
       {megaMenu === 'fabrics' && (
         <div className="absolute left-4 right-4 top-full z-50 mt-2 hidden rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-xl sm:left-6 sm:right-6 lg:block lg:left-8 lg:right-8">
           <div className="grid grid-cols-4 gap-2">
-            {FABRIC_CATEGORIES.map((cat) => (
+            {FABRIC_CATEGORIES.map((rawCat) => {
+              const cat = localizeCategory(rawCat, locale);
+              return (
               <Link
                 key={cat.slug}
                 href={`/${locale}/fabrics/${cat.slug}`}
@@ -131,7 +134,8 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
               >
                 {cat.name}
               </Link>
-            ))}
+              );
+            })}
           </div>
           <div className="mt-4 flex justify-end border-t border-[#E2E8F0] pt-4">
             <Link
@@ -139,7 +143,13 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
               onClick={() => setMegaMenu(null)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-xs font-semibold text-[#0072BC] transition hover:border-[#0072BC] hover:bg-[#0072BC] hover:text-white"
             >
-              View all categories →
+              {locale === 'fr'
+                ? 'Voir toutes les catégories →'
+                : locale === 'ar'
+                  ? 'عرض جميع الفئات ←'
+                  : locale === 'es'
+                    ? 'Ver todas las categorías →'
+                    : 'View all categories →'}
             </Link>
           </div>
         </div>
@@ -148,7 +158,9 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
       {megaMenu === 'finished' && (
         <div className="absolute left-4 right-4 top-full z-50 mt-2 hidden rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-xl sm:left-6 sm:right-6 lg:block lg:left-8 lg:right-8">
           <div className="grid grid-cols-4 gap-2">
-            {FINISHED_PRODUCTS.map((item) => (
+            {FINISHED_PRODUCTS.map((rawItem) => {
+              const item = localizeFinished(rawItem, locale);
+              return (
               <Link
                 key={item.slug}
                 href={`/${locale}/finished-textile-products/${item.slug}`}
@@ -157,7 +169,8 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
               >
                 {item.name}
               </Link>
-            ))}
+              );
+            })}
           </div>
           <div className="mt-4 flex justify-end border-t border-[#E2E8F0] pt-4">
             <Link
@@ -165,7 +178,13 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
               onClick={() => setMegaMenu(null)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-xs font-semibold text-[#0072BC] transition hover:border-[#0072BC] hover:bg-[#0072BC] hover:text-white"
             >
-              View all finished products →
+              {locale === 'fr'
+                ? 'Voir tous les produits finis →'
+                : locale === 'ar'
+                  ? 'عرض جميع المنتجات الجاهزة ←'
+                  : locale === 'es'
+                    ? 'Ver todos los productos terminados →'
+                    : 'View all finished products →'}
             </Link>
           </div>
         </div>

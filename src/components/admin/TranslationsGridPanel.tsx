@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, Save, ScanSearch } from 'lucide-react';
+import { Download, Plus, Save, ScanSearch, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/admin/ui/AdminPrimitives';
@@ -75,6 +75,56 @@ export function TranslationsGridPanel({ languages }: { languages: CmsLanguage[] 
     if (res.ok) toast.info(`${res.data?.missingCount || 0} keys have missing translations`);
   }
 
+  function exportJson() {
+    const payload = rows.reduce<Record<string, Record<string, string>>>((acc, r) => {
+      acc[r.fullKey] = r.values || {};
+      return acc;
+    }, {});
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'vaibhav-silks-translations.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function importJson(file: File | null) {
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as Record<string, Record<string, string>>;
+      let updated = 0;
+      for (const [fullKey, values] of Object.entries(parsed)) {
+        const existing = rows.find((r) => r.fullKey === fullKey);
+        if (existing) {
+          const res = await adminFetch(`/admin/translations/${existing._id}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+              namespace: existing.namespace,
+              key: existing.key,
+              fullKey: existing.fullKey,
+              values,
+            }),
+          });
+          if (res.ok) updated++;
+        } else {
+          const dotIdx = fullKey.indexOf('.');
+          const namespace = dotIdx > 0 ? fullKey.slice(0, dotIdx) : 'common';
+          const key = dotIdx > 0 ? fullKey.slice(dotIdx + 1) : fullKey;
+          const res = await adminFetch('/admin/translations', {
+            method: 'POST',
+            body: JSON.stringify({ namespace, key, values }),
+          });
+          if (res.ok) updated++;
+        }
+      }
+      toast.success(`Imported ${updated} translation keys from JSON`);
+      void load();
+    } catch {
+      toast.error('Invalid JSON file');
+    }
+  }
+
   const visibleRows = rows.filter((r) => {
     if (filter === 'missing') {
       return languages.some((l) => !r.values?.[l.code]?.trim());
@@ -112,6 +162,24 @@ export function TranslationsGridPanel({ languages }: { languages: CmsLanguage[] 
               <ScanSearch className="h-3.5 w-3.5" />
               Scan Missing
             </button>
+            <button
+              type="button"
+              onClick={exportJson}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-3 text-xs font-semibold"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export JSON
+            </button>
+            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-3 text-xs font-semibold">
+              <Upload className="h-3.5 w-3.5" />
+              Import JSON
+              <input
+                type="file"
+                accept="application/json"
+                className="hidden"
+                onChange={(e) => void importJson(e.target.files?.[0] || null)}
+              />
+            </label>
           </div>
         }
       />
@@ -145,7 +213,7 @@ export function TranslationsGridPanel({ languages }: { languages: CmsLanguage[] 
         <table className="w-full text-left text-xs">
           <thead className="border-b border-[var(--adm-border)] bg-[var(--adm-surface-2)] text-[var(--adm-muted)]">
             <tr>
-              <th className="px-3 py-2.5">Key</th>
+              <th className="px-3 py-2.5">Section &amp; Label</th>
               {languages.map((l) => (
                 <th key={l.code} className="min-w-[180px] px-3 py-2.5 uppercase">
                   {l.code} ({l.nativeName})
@@ -155,9 +223,17 @@ export function TranslationsGridPanel({ languages }: { languages: CmsLanguage[] 
             </tr>
           </thead>
           <tbody>
-            {visibleRows.map((row) => (
+            {visibleRows.map((row) => {
+              const prettyLabel = row.key
+                .replace(/([A-Z])/g, ' $1')
+                .replace(/[._-]+/g, ' ')
+                .replace(/^\w/, (c) => c.toUpperCase());
+              return (
               <tr key={row._id} className="border-b border-[var(--adm-border)] last:border-0">
-                <td className="px-3 py-2 font-mono text-[11px] font-semibold">{row.fullKey}</td>
+                <td className="px-3 py-2">
+                  <div className="font-semibold text-[var(--adm-text)]">{prettyLabel}</div>
+                  <div className="font-mono text-[10px] text-[var(--adm-muted)]">{row.fullKey}</div>
+                </td>
                 {languages.map((l) => (
                   <td key={l.code} className="px-2 py-1.5">
                     <input
@@ -188,7 +264,8 @@ export function TranslationsGridPanel({ languages }: { languages: CmsLanguage[] 
                   </button>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -53,6 +53,8 @@ export function SchemaCrudPanel({
   const defaultLang = languages.find((l) => l.isDefault)?.code || languages[0]?.code || 'en';
   const [schema, setSchema] = useState<SchemaDef | null>(null);
   const [attrDefs, setAttrDefs] = useState<AttrDef[]>([]);
+  const [categoryOpts, setCategoryOpts] = useState<Array<{ _id: string; slug: string; name: Record<string, string> }>>([]);
+  const [applicationOpts, setApplicationOpts] = useState<Array<{ _id: string; slug: string; name: Record<string, string> }>>([]);
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -93,6 +95,8 @@ export function SchemaCrudPanel({
     ];
     if (resource === 'products') {
       reqs.push(adminFetch<{ items: AttrDef[] }>('/admin/attributes?limit=100'));
+      reqs.push(adminFetch<{ items: Array<{ _id: string; slug: string; name: Record<string, string> }> }>('/admin/categories?limit=100'));
+      reqs.push(adminFetch<{ items: Array<{ _id: string; slug: string; name: Record<string, string> }> }>('/admin/applications?limit=100'));
     }
     void Promise.all(reqs).then((results) => {
       if (!active) return;
@@ -102,12 +106,16 @@ export function SchemaCrudPanel({
         data: { items?: Array<Record<string, unknown>>; pagination?: { totalPages: number } } | null;
       };
       const aRes = results[2] as { ok: boolean; data: { items?: AttrDef[] } | null } | undefined;
+      const cRes = results[3] as { ok: boolean; data: { items?: Array<{ _id: string; slug: string; name: Record<string, string> }> } | null } | undefined;
+      const appRes = results[4] as { ok: boolean; data: { items?: Array<{ _id: string; slug: string; name: Record<string, string> }> } | null } | undefined;
       if (sRes?.ok && sRes.data?.schema) setSchema(sRes.data.schema);
       if (lRes?.ok && lRes.data) {
         setItems(lRes.data.items || []);
         setTotalPages(lRes.data.pagination?.totalPages || 1);
       }
       if (aRes?.ok && aRes.data?.items) setAttrDefs(aRes.data.items);
+      if (cRes?.ok && cRes.data?.items) setCategoryOpts(cRes.data.items);
+      if (appRes?.ok && appRes.data?.items) setApplicationOpts(appRes.data.items);
       setLoading(false);
     });
     return () => {
@@ -146,8 +154,17 @@ export function SchemaCrudPanel({
   }
 
   async function openEditor(item: Record<string, unknown>) {
-    setEditing({ ...item });
-    setAdvancedJson(JSON.stringify(item, null, 2));
+    const initial = item._id
+      ? { ...item }
+      : {
+          status: 'published',
+          order: items.length + 1,
+          ...(resource === 'applications' ? { kind: 'application' } : {}),
+          ...(resource === 'attributes' ? { type: 'text', filterable: true, showOnCard: true } : {}),
+          ...item,
+        };
+    setEditing(initial);
+    setAdvancedJson(JSON.stringify(initial, null, 2));
     setEditorTab('content');
     setVersions([]);
     if (item._id) {
@@ -159,11 +176,11 @@ export function SchemaCrudPanel({
   }
 
   const columns: ColumnDef<Record<string, unknown>, unknown>[] = [
-    ...(resource === 'categories' || resource === 'products' || resource === 'applications'
+    ...(resource === 'categories' || resource === 'products' || resource === 'finished-products' || resource === 'applications'
       ? [
           {
             id: 'thumb',
-            header: '',
+            header: 'Photo',
             cell: ({ row }: { row: { original: Record<string, unknown> } }) => {
               const imgs = row.original.images as Array<{ url: string }> | undefined;
               const url = String(row.original.heroImage || imgs?.[0]?.url || '');
@@ -172,36 +189,40 @@ export function SchemaCrudPanel({
                 <img
                   src={resolveMediaUrl(url)}
                   alt=""
-                  className="h-9 w-12 rounded border border-[var(--adm-border)] object-cover"
+                  className="h-10 w-14 rounded border border-[var(--adm-border)] object-cover"
                 />
               ) : (
-                <div className="h-9 w-12 rounded border border-dashed border-[var(--adm-border)] bg-[var(--adm-surface-2)]" />
+                <div className="flex h-10 w-14 items-center justify-center rounded border border-dashed border-[var(--adm-border)] bg-[var(--adm-surface-2)] text-[10px] text-[var(--adm-muted)]">
+                  No photo
+                </div>
               );
             },
           },
         ]
       : []),
     {
-      id: 'identifier',
-      header: 'Identifier',
-      cell: ({ row }) => {
-        const it = row.original;
-        return (
-          <span className="font-mono font-semibold">
-            {String(it.slug || it.key || it.code || it.fromPath || it._id)}
-          </span>
-        );
-      },
-    },
-    {
       id: 'title',
       header: 'Name / Title',
       cell: ({ row }) => {
         const it = row.original;
         const n = (it.name || it.label || it.title) as Record<string, string> | string | undefined;
-        return typeof n === 'string'
-          ? n
-          : n?.[defaultLang] || (n ? Object.values(n)[0] : '') || '—';
+        const text =
+          typeof n === 'string'
+            ? n
+            : n?.[defaultLang] || (n ? Object.values(n)[0] : '') || '—';
+        return <span className="font-semibold text-[var(--adm-text)]">{text}</span>;
+      },
+    },
+    {
+      id: 'identifier',
+      header: 'URL Slug / Key',
+      cell: ({ row }) => {
+        const it = row.original;
+        return (
+          <span className="rounded bg-[var(--adm-surface-2)] px-2 py-0.5 font-mono text-[11px] text-[var(--adm-muted)]">
+            {String(it.slug || it.key || it.code || it.fromPath || it._id)}
+          </span>
+        );
       },
     },
     ...(resource === 'categories' || resource === 'products' || resource === 'finished-products' || resource === 'applications'
@@ -390,32 +411,113 @@ export function SchemaCrudPanel({
                           Technical Attributes
                         </p>
                         <div className="grid gap-3 sm:grid-cols-2">
-                          {attrDefs.map((def) => (
-                            <div key={def.key}>
-                              <label className="block text-xs font-semibold">
-                                {def.label?.[defaultLang] || def.key}
-                                {def.unit ? ` (${def.unit})` : ''}
-                              </label>
-                              <input
-                                type="text"
-                                value={String(attrs[def.key] ?? '')}
-                                onChange={(e) =>
-                                  setEditing((prev) => ({
-                                    ...prev!,
-                                    attributes: { ...attrs, [def.key]: e.target.value },
-                                  }))
-                                }
-                                className="mt-1 h-9 w-full rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-3 text-xs"
-                              />
-                            </div>
-                          ))}
+                          {attrDefs.map((def) => {
+                            const presets: Record<string, string[]> = {
+                              composition: ['100% Polyester', '100% Viscose / Rayon', 'Polyester / Viscose Blend', '100% Nylon', 'Lurex / Metallic Blend'],
+                              finish: ['RFD (Ready for Dyeing)', 'Solid Dyed', 'Printed / Digital Print', 'RFD / Solid Dyed / Printed', 'Peached Finish'],
+                              width: ['44 Inches (112 cm)', '54 Inches (137 cm)', '58 Inches (147 cm)', '60 Inches (152 cm)'],
+                              packing: ['Export Roll Packing', 'Bale Packing', 'Custom Buyer Packing'],
+                              moq: ['500 Meters / Colour', '1,000 Meters / Colour', '20ft / 40ft Container'],
+                            };
+                            const listId = `attr-preset-${def.key}`;
+                            const opts = presets[def.key] || [];
+                            return (
+                              <div key={def.key}>
+                                <label className="block text-xs font-semibold">
+                                  {def.label?.[defaultLang] || def.key}
+                                  {def.unit ? ` (${def.unit})` : ''}
+                                </label>
+                                <input
+                                  type="text"
+                                  list={opts.length > 0 ? listId : undefined}
+                                  placeholder={opts[0] || `Enter ${def.label?.[defaultLang] || def.key}`}
+                                  value={String(attrs[def.key] ?? '')}
+                                  onChange={(e) =>
+                                    setEditing((prev) => ({
+                                      ...prev!,
+                                      attributes: { ...attrs, [def.key]: e.target.value },
+                                    }))
+                                  }
+                                  className="mt-1 h-9 w-full rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-3 text-xs"
+                                />
+                                {opts.length > 0 && (
+                                  <datalist id={listId}>
+                                    {opts.map((o) => (
+                                      <option key={o} value={o} />
+                                    ))}
+                                  </datalist>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     );
                   }
 
-                  // Specialized UI for Product images gallery
-                  if (resource === 'products' && f.name === 'images') {
+                  // Specialized UI for Product Category picker
+                  if (resource === 'products' && f.name === 'categories') {
+                    const selected = Array.isArray(rawVal) ? String(rawVal[0] || '') : String(rawVal || '');
+                    return (
+                      <div key={f.name}>
+                        <label className="block text-xs font-semibold">{f.label}</label>
+                        <select
+                          value={selected}
+                          onChange={(e) =>
+                            setEditing((prev) => ({
+                              ...prev!,
+                              categories: e.target.value ? [e.target.value] : [],
+                            }))
+                          }
+                          className="mt-1 h-9 w-full rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-3 text-sm"
+                        >
+                          <option value="">-- Select Fabric Category --</option>
+                          {categoryOpts.map((cat) => (
+                            <option key={cat._id} value={cat._id}>
+                              {cat.name?.[defaultLang] || cat.slug}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    );
+                  }
+
+                  // Specialized UI for Product Applications / Markets multi-select
+                  if (resource === 'products' && f.name === 'applications') {
+                    const selectedApps = Array.isArray(rawVal) ? rawVal.map(String) : [];
+                    return (
+                      <div key={f.name}>
+                        <label className="block text-xs font-semibold">{f.label}</label>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5 rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-bg)] p-3">
+                          {applicationOpts.map((app) => {
+                            const activeApp = selectedApps.includes(app._id);
+                            return (
+                              <button
+                                key={app._id}
+                                type="button"
+                                onClick={() => {
+                                  const next = activeApp
+                                    ? selectedApps.filter((id) => id !== app._id)
+                                    : [...selectedApps, app._id];
+                                  setEditing((prev) => ({ ...prev!, applications: next }));
+                                }}
+                                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                                  activeApp
+                                    ? 'border-[var(--adm-primary)] bg-[var(--adm-primary)] text-white'
+                                    : 'border-[var(--adm-border)] bg-[var(--adm-surface)] text-[var(--adm-text)] hover:border-[var(--adm-primary)]'
+                                }`}
+                              >
+                                {app.name?.[defaultLang] || app.slug}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  // Specialized UI for Product & Finished Product images gallery
+                  if ((resource === 'products' || resource === 'finished-products') && f.name === 'images') {
                     const imgs = (rawVal as Array<{ _rid?: string; url: string; alt: Record<string, string>; kind?: string }>) || [];
                     return (
                       <RepeaterField

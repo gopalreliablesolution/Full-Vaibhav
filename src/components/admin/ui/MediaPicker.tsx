@@ -84,8 +84,8 @@ export function MediaPicker({
 
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[92vw] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-[var(--adm-radius-lg)] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-5 text-[var(--adm-text)] shadow-xl">
+          <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/50" />
+          <Dialog.Content className="admin-shell fixed left-1/2 top-1/2 z-[60] flex max-h-[85vh] w-[92vw] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-[10px] border border-[#e2e8f0] bg-white p-5 text-[#0f172a] shadow-2xl">
             <div className="flex items-center justify-between border-b border-[var(--adm-border)] pb-3">
               <Dialog.Title className="text-base font-bold">Select or Upload Media</Dialog.Title>
               <div className="flex items-center gap-2">

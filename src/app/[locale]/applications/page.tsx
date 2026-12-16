@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
 import { APPLICATIONS_LIST, REGIONAL_MARKETS } from '@/data/catalogue';
+import { localizeApplication } from '@/lib/catalogue-i18n';
 import { Locale } from '@/lib/i18n';
 import { PAGE_STRINGS } from '@/lib/page-i18n';
 import { buildMetadata } from '@/lib/seo';
@@ -41,7 +42,9 @@ export default async function ApplicationsHub({
 
         <h2 className="mt-10 text-2xl font-bold text-[#0F172A]">{t.appsHeading}</h2>
         <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {APPLICATIONS_LIST.map((app) => (
+          {APPLICATIONS_LIST.map((rawApp) => {
+            const app = localizeApplication(rawApp, loc);
+            return (
             <Link
               key={app.slug}
               href={`/${locale}/applications/${app.slug}`}
@@ -53,7 +56,8 @@ export default async function ApplicationsHub({
               <p className="mt-1.5 text-xs font-medium text-[#0072BC]">{app.examples}</p>
               <p className="mt-2 text-sm text-[#475569]">{app.summary}</p>
             </Link>
-          ))}
+            );
+          })}
         </div>
 
         <h2 className="mt-14 text-2xl font-bold text-[#0F172A]">{t.marketsHeading}</h2>

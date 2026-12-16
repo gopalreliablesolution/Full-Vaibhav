@@ -132,7 +132,7 @@ export function Drawer({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px]" />
         <Dialog.Content
-          className={`fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-[var(--adm-border)] bg-[var(--adm-surface)] text-[var(--adm-text)] shadow-2xl ${
+          className={`admin-shell fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-[#e2e8f0] bg-white text-[#0f172a] shadow-2xl ${
             wide ? 'max-w-4xl' : 'max-w-2xl'
           }`}
         >
@@ -188,7 +188,7 @@ export function ConfirmDialog({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--adm-radius-lg)] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-6 text-[var(--adm-text)] shadow-xl">
+        <Dialog.Content className="admin-shell fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[10px] border border-[#e2e8f0] bg-white p-6 text-[#0f172a] shadow-xl">
           <Dialog.Title className="text-base font-bold">{title}</Dialog.Title>
           <Dialog.Description className="mt-2 text-xs leading-relaxed text-[var(--adm-muted)]">
             {description}

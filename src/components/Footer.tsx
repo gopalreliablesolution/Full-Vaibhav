@@ -141,7 +141,7 @@ export function Footer() {
                       </a>
                     </p>
                     <p className="tabular-nums">
-                      <a href="tel:+918000123187" className="hover:text-[#0072BC]">
+                      <a href="tel:+918000123187" dir="ltr" className="inline-block hover:text-[#0072BC]">
                         +91 8000123187
                       </a>
                     </p>
