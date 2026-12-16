@@ -15,7 +15,8 @@ const router = Router();
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: 25,
+  skipSuccessfulRequests: true,
   message: { error: 'Too many login attempts. Please try again later.', code: 'RATE_LIMITED' },
 });
 
