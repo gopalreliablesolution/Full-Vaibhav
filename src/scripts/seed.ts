@@ -11,8 +11,10 @@ import { EnquiryStatus } from '../models/EnquiryStatus';
 import { FinishedProduct } from '../models/FinishedProduct';
 import { FormDefinition } from '../models/FormDefinition';
 import { Language } from '../models/Language';
+import { MediaAsset } from '../models/MediaAsset';
 import { Navigation } from '../models/Navigation';
 import { Page } from '../models/Page';
+import { Product } from '../models/Product';
 import { Role } from '../models/Role';
 import { Setting } from '../models/Setting';
 import { Translation } from '../models/Translation';
@@ -26,47 +28,75 @@ const LANGUAGES = [
 ];
 
 const CATEGORIES = [
-  { slug: 'chiffon', name: { en: 'Chiffon Fabrics', fr: 'Tissus Mousseline', ar: 'أقمشة الشيفون', es: 'Tejidos de Gasa' }, intro: { en: 'Hi-Multi, Weightless, 60 Gram, Dani, Satin Chiffon & Nylon Chiffon qualities.' } },
-  { slug: 'crepe', name: { en: 'Crepe Fabrics', fr: 'Tissus Crêpe', ar: 'أقمشة الكريب', es: 'Tejidos Crepé' }, intro: { en: 'American Crepe, French Crepe, Moss Crepe, Satin Crepe & Viscose Natural Crepe.' } },
-  { slug: 'satin', name: { en: 'Satin Fabrics', fr: 'Tissus Satin', ar: 'أقمشة الساتان', es: 'Tejidos Satén' }, intro: { en: 'Japanese Satin Crepe, Moss Satin, Dull Satin & Plain Satin qualities.' } },
-  { slug: 'georgette', name: { en: 'Georgette Fabrics', fr: 'Tissus Georgette', ar: 'أقمشة الجورجيت', es: 'Tejidos Georgette' }, intro: { en: 'Russian Georgette, Lion Georgette & 70x68 Georgette qualities.' } },
-  { slug: 'voile', name: { en: 'Voile Fabrics', fr: 'Tissus Voile', ar: 'أقمشة الفوال', es: 'Tejidos Voile' }, intro: { en: 'Voile and Cotton Feel Voile qualities (synthetic woven construction).' } },
-  { slug: 'metallic-jacquard', name: { en: 'Metallic Jacquard', fr: 'Jacquard Métallique', ar: 'جاكار معدني', es: 'Jacquard Metálico' }, intro: { en: 'Metallic Chiffon, Metallic Satin, Zari Roto & Lurex Jacquard.' } },
-  { slug: 'self-jacquard', name: { en: 'Self Jacquard', fr: 'Jacquard Uni', ar: 'جاكار سادة', es: 'Jacquard Liso' }, intro: { en: 'Chiffon Jacquard, Chiffon Butti, Satin Jacquard & French Crepe Jacquard.' } },
-  { slug: 'viscose-rayon', name: { en: 'Viscose / Rayon', fr: 'Viscose / Rayonne', ar: 'فيسكوز / رايون', es: 'Viscosa / Rayón' }, intro: { en: 'Spun viscose, natural crepe & digitally printed viscose/rayon qualities.' } },
-  { slug: 'nylon', name: { en: 'Nylon Fabrics', fr: 'Tissus Nylon', ar: 'أقمشة النايلون', es: 'Tejidos Nailon' }, intro: { en: 'Nylon Chiffon & Nylon Chiffon Dupatta Fabric qualities.' } },
-  { slug: 'dobby-chanderi', name: { en: 'Dobby & Chanderi', fr: 'Dobby & Chanderi', ar: 'دوبي وشانديري', es: 'Dobby y Chanderi' }, intro: { en: 'PV Dobby, PV Chanderi Dobby, Chanderi Chiffon & Tissue Chiffon.' } },
-  { slug: 'slub-linen-look', name: { en: 'Slub & Linen-Look', fr: 'Slub & Aspect Lin', ar: 'سلاب ومظهر الكتان', es: 'Slub y Aspecto Lino' }, intro: { en: 'Linen Slub, Poly Linen Slub & Poly Linen woven qualities.' } },
-  { slug: 'microfiber-roto', name: { en: 'Microfiber & Roto', fr: 'Microfibre & Roto', ar: 'مايكروفايبر وروتو', es: 'Microfibra y Roto' }, intro: { en: 'Micro Roto, Microfiber Lining, Lightweight, Heavyweight & Peached Finish.' } },
-  { slug: 'uniform-fabrics', name: { en: 'Uniform Fabrics', fr: 'Tissus d’Uniforme', ar: 'أقمشة الزي الموحد', es: 'Tejidos de Uniforme' }, intro: { en: 'Georgette Uniform Dupatta, Micro Uniform Dupatta, Russian Georgette & Poly Crepe Uniform.' } },
+  { slug: 'chiffon', heroImage: '/images/collection/c1.jpg', name: { en: 'Chiffon Fabrics', fr: 'Tissus Mousseline', ar: 'أقمشة الشيفون', es: 'Tejidos de Gasa' }, intro: { en: 'Hi-Multi Chiffon, Weightless Chiffon, 60 Gram Chiffon, Dani Chiffon, Satin Chiffon, and Nylon Chiffon.' }, regionalParagraph: { en: 'Selected Chiffon qualities may be considered for scarves, hijabs, Shaylas (Sheilas), embroidery and lightweight garments across Gulf, North African and East African markets.' }, qualities: ['Hi-Multi Chiffon', 'Weightless Chiffon', '60 Gram Chiffon', 'Dani Chiffon', 'Satin Chiffon', 'Nylon Chiffon'] },
+  { slug: 'crepe', heroImage: '/images/collection/c2.jpg', name: { en: 'Crepe Fabrics', fr: 'Tissus Crêpe', ar: 'أقمشة الكريب', es: 'Tejidos Crepé' }, intro: { en: 'American Crepe, French Crepe, Moss Crepe, Satin Crepe, and Viscose Natural Crepe.' }, regionalParagraph: { en: 'American, French, Satin and Moss Crepe qualities suit dresses, robes, embroidery, Abaya, Jalabiya, Caftan, Gandoura and West African Boubou garments.' }, qualities: ['American Crepe', 'French Crepe', 'Moss Crepe', 'Satin Crepe', 'Viscose Natural Crepe'] },
+  { slug: 'satin', heroImage: '/images/collection/c3.jpg', name: { en: 'Satin Fabrics', fr: 'Tissus Satin', ar: 'أقمشة الساتان', es: 'Tejidos Satén' }, intro: { en: 'Japanese Satin Crepe (Japan Satin), Moss Satin, Dull Satin, and Plain Satin.' }, regionalParagraph: { en: 'Japanese Satin Crepe, Moss Satin and Dull Satin suit dresses, nightwear, robes, Moroccan Caftan, Takchita, Egyptian Galabeya and Gulf Jalabiya.' }, qualities: ['Japanese Satin Crepe (Japan Satin)', 'Moss Satin', 'Dull Satin', 'Plain Satin'] },
+  { slug: 'georgette', heroImage: '/images/collection/c4.jpg', name: { en: 'Georgette Fabrics', fr: 'Tissus Georgette', ar: 'أقمشة الجورجيت', es: 'Tejidos Georgette' }, intro: { en: 'Russian Georgette, Lion Georgette, and 70 × 68 Georgette.' }, regionalParagraph: { en: 'Georgette fabrics suit dresses, sarees, dupattas, uniforms, Gulf Abaya overlays, Jalabiya and West African Boubou-style clothing.' }, qualities: ['Russian Georgette', 'Lion Georgette', '70 × 68 Georgette'] },
+  { slug: 'voile', heroImage: '/images/hero-fabric-rolls.jpg', name: { en: 'Voile Fabrics', fr: 'Tissus Voile', ar: 'أقمشة الفوال', es: 'Tejidos Voile' }, intro: { en: 'Voile and Cotton Feel Voile (synthetic woven construction).' }, regionalParagraph: { en: 'Cotton Feel Voile offers a soft handfeel for scarves, hijabs, Shaylas, dupattas, Mauritanian Melhfa and Somali Garbasaar.' }, qualities: ['Voile', 'Cotton Feel Voile'] },
+  { slug: 'metallic-jacquard', heroImage: '/images/quality-banner.jpg', name: { en: 'Metallic Jacquard Fabrics', fr: 'Jacquard Métallique', ar: 'جاكار معدني', es: 'Jacquard Metálico' }, intro: { en: 'Metallic Chiffon Jacquard, Metallic Satin Jacquard, Zari Roto Jacquard, and Lurex Jacquard.' }, regionalParagraph: { en: 'Decorative woven designs with metallic-effect yarns for North African Caftan, Takchita, Karakou, Gulf Jalabiya and West African occasion wear.' }, qualities: ['Metallic Chiffon Jacquard', 'Metallic Satin Jacquard', 'Zari Roto Jacquard', 'Lurex Jacquard'] },
+  { slug: 'self-jacquard', heroImage: '/images/faq-1.jpg', name: { en: 'Self Jacquard Fabrics', fr: 'Jacquard Uni', ar: 'جاكار سادة', es: 'Jacquard Liso' }, intro: { en: 'Chiffon Jacquard, Chiffon Butti, Satin Jacquard, Legend Satin Jacquard, French Crepe Jacquard, and Roto Jacquard.' }, regionalParagraph: { en: 'Self Jacquard fabrics feature woven patterns in Chiffon, Satin and Crepe constructions for dresses, robes, Caftan, Gandoura and Abaya overlays.' }, qualities: ['Chiffon Jacquard', 'Chiffon Butti', 'Satin Jacquard', 'Legend Satin Jacquard', 'French Crepe Jacquard', 'Roto Jacquard'] },
+  { slug: 'viscose-rayon', heroImage: '/images/faq-2.jpg', name: { en: 'Viscose / Rayon Fabrics', fr: 'Viscose / Rayonne', ar: 'فيسكوز / رايون', es: 'Viscosa / Rayón' }, intro: { en: 'LIVA Rayon Solid Dyed, Viscose Natural Crepe, and Digitally Printed Viscose Natural Crepe.' }, regionalParagraph: { en: 'Breathable spun viscose and natural crepe bases for solid dyeing, embroidery and digital printing.' }, qualities: ['LIVA Rayon Solid Dyed', 'Viscose Natural Crepe', 'Digitally Printed Viscose Natural Crepe'] },
+  { slug: 'nylon', heroImage: '/images/faq-3.jpg', name: { en: 'Nylon Fabrics', fr: 'Tissus Nylon', ar: 'أقمشة النايلون', es: 'Tejidos Nailon' }, intro: { en: 'Nylon Chiffon and Nylon Chiffon Dupatta Fabric.' }, regionalParagraph: { en: 'Lightweight crisp nylon chiffon constructions for dupattas, scarves and decorative overlays.' }, qualities: ['Nylon Chiffon', 'Nylon Chiffon Dupatta Fabric'] },
+  { slug: 'dobby-chanderi', heroImage: '/images/faq-4.jpg', name: { en: 'Dobby & Chanderi Fabrics', fr: 'Dobby & Chanderi', ar: 'دوبي وشانديري', es: 'Dobby y Chanderi' }, intro: { en: 'Polyester Viscose (PV) Dobby, PV Chanderi Dobby, Chanderi Chiffon, and Tissue Chiffon.' }, regionalParagraph: { en: 'Textured dobby and sheer chanderi/tissue weaves suited for ethnic wear, dupattas and festive apparel.' }, qualities: ['Polyester Viscose (PV) Dobby', 'Polyester Viscose (PV) Chanderi Dobby', 'Chanderi Chiffon', 'Tissue Chiffon'] },
+  { slug: 'slub-linen-look', heroImage: '/images/sectors/s1.jpg', name: { en: 'Slub & Linen-Look Fabrics', fr: 'Slub & Aspect Lin', ar: 'سلاب ومظهر الكتان', es: 'Slub y Aspecto Lino' }, intro: { en: 'Linen Slub, Poly Linen Slub, and Poly Linen woven qualities.' }, regionalParagraph: { en: 'Natural slub-textured woven qualities for shirting, kurtis, tunics and casual apparel.' }, qualities: ['Linen Slub', 'Poly Linen Slub', 'Poly Linen'] },
+  { slug: 'microfiber-roto', heroImage: '/images/sectors/s2.jpg', name: { en: 'Microfiber & Roto Fabrics', fr: 'Microfibre & Roto', ar: 'مايكروفايبر وروتو', es: 'Microfibra y Roto' }, intro: { en: 'Micro Roto, Microfiber Lining, Lightweight & Heavyweight Microfiber, Cotton Feel Microfiber Shirting, and Peached Finish Microfiber.' }, regionalParagraph: { en: 'Versatile microfiber and roto weaves for garment lining, shirting, bottom wear and uniform applications.' }, qualities: ['Micro Roto Fabric', 'Microfiber Lining Fabric', 'Lightweight Microfiber Fabric', 'Heavyweight Microfiber Fabric', 'Cotton Feel Microfiber Shirting', 'Peached Finish Microfiber Fabric'] },
+  { slug: 'uniform-fabrics', heroImage: '/images/sectors/s5.jpg', name: { en: 'Uniform Fabrics', fr: 'Tissus d’Uniforme', ar: 'أقمشة الزي الموحد', es: 'Tejidos de Uniforme' }, intro: { en: 'Georgette Uniform Dupatta Fabric, Micro Uniform Dupatta Fabric, Russian Georgette Uniform Fabric, and Poly Crepe Uniform Fabric.' }, regionalParagraph: { en: 'Uniform saree and dupatta fabrics manufactured with institutional colour consistency for schools, corporates and wholesalers.' }, qualities: ['Georgette Uniform Dupatta Fabric', 'Micro Uniform Dupatta Fabric', 'Russian Georgette Uniform Fabric', 'Poly Crepe Uniform Fabric'] },
 ];
 
 const FINISHED = [
-  { slug: 'scarves', name: { en: 'Scarves', fr: 'Foulards', ar: 'أوشحة', es: 'Pañuelos' } },
-  { slug: 'hijabs', name: { en: 'Hijabs', fr: 'Hijabs', ar: 'حجاب', es: 'Hijabs' } },
-  { slug: 'shaylas-sheilas', name: { en: 'Shaylas / Sheilas', fr: 'Shaylas', ar: 'شيلات', es: 'Shaylas' } },
-  { slug: 'stoles', name: { en: 'Stoles', fr: 'Étoles', ar: 'شالات', es: 'Estolas' } },
-  { slug: 'dupattas', name: { en: 'Dupattas', fr: 'Dupattas', ar: 'دوباتا', es: 'Dupattas' } },
-  { slug: 'uniform-sarees', name: { en: 'Uniform Sarees', fr: 'Saris d’Uniforme', ar: 'ساري الزي الموحد', es: 'Saris de Uniforme' } },
-  { slug: 'uniform-dupattas', name: { en: 'Uniform Dupattas', fr: 'Dupattas d’Uniforme', ar: 'دوباتا الزي الموحد', es: 'Dupattas de Uniforme' } },
+  { slug: 'scarves', name: { en: 'Scarves', fr: 'Foulards', ar: 'أوشحة', es: 'Pañuelos' }, intro: { en: 'Custom woven scarves in chiffon, crepe, voile, and georgette bases for wholesale and export.' }, fabricChoices: { en: 'Chiffon, Voile, Georgette, Crepe & Blends' }, dimensions: { en: 'Custom width and length per buyer specification' }, finishing: { en: 'Solid-dyed, digitally printed, baby hem / overlock / fringe' }, images: [{ url: '/images/collection/c1.jpg', alt: { en: 'Scarves' } }] },
+  { slug: 'hijabs', name: { en: 'Hijabs', fr: 'Hijabs', ar: 'حجاب', es: 'Hijabs' }, intro: { en: 'Lightweight and opaque woven hijabs tailored for modest fashion importers and distributors.' }, fabricChoices: { en: 'Cotton Feel Voile, Chiffon, Crepe, Georgette' }, dimensions: { en: 'Custom export dimensions per market requirement' }, finishing: { en: 'Solid-dyed, printed, clean rolled or pin hem' }, images: [{ url: '/images/collection/c2.jpg', alt: { en: 'Hijabs' } }] },
+  { slug: 'shaylas-sheilas', name: { en: 'Shaylas / Sheilas', fr: 'Shaylas', ar: 'شيلات', es: 'Shaylas' }, intro: { en: 'Gulf-style rectangular Shaylas / Sheilas in breathable chiffon, voile, and lightweight georgette.' }, fabricChoices: { en: 'Chiffon, Cotton Feel Voile, Nylon Chiffon, Georgette' }, dimensions: { en: 'Custom rectangular dimensions per buyer spec' }, finishing: { en: 'Solid-dyed, decorative borders, custom packing' }, images: [{ url: '/images/collection/c3.jpg', alt: { en: 'Shaylas / Sheilas' } }] },
+  { slug: 'stoles', name: { en: 'Stoles', fr: 'Étoles', ar: 'شالات', es: 'Estolas' }, intro: { en: 'Woven stoles across solid-dyed, printed, and jacquard constructions for bulk supply.' }, fabricChoices: { en: 'Viscose/Rayon, Chiffon, Jacquard, Slub' }, dimensions: { en: 'Custom width and length per order' }, finishing: { en: 'Solid-dyed, digital print, tassel or hemmed edges' }, images: [{ url: '/images/collection/c4.jpg', alt: { en: 'Stoles' } }] },
+  { slug: 'dupattas', name: { en: 'Dupattas', fr: 'Dupattas', ar: 'دوباتا', es: 'Dupattas' }, intro: { en: 'Nylon Chiffon Dupattas and woven dupatta qualities for domestic wholesale and export.' }, fabricChoices: { en: 'Nylon Chiffon, Chiffon, Chanderi, Georgette' }, dimensions: { en: 'Standard and custom cut lengths per requirement' }, finishing: { en: 'Solid-dyed, printed, or ready for dyeing/embroidery' }, images: [{ url: '/images/faq-3.jpg', alt: { en: 'Dupattas' } }] },
+  { slug: 'uniform-sarees', name: { en: 'Uniform Sarees', fr: 'Saris d’Uniforme', ar: 'ساري الزي الموحد', es: 'Saris de Uniforme' }, intro: { en: 'Durable, colour-consistent uniform sarees for institutional, corporate, and educational buyers.' }, fabricChoices: { en: 'Russian Georgette, Poly Crepe' }, dimensions: { en: 'Standard saree length with blouse piece as required' }, finishing: { en: 'Uniform-grade dyeing, printing, and bulk packing' }, images: [{ url: '/images/sectors/s5.jpg', alt: { en: 'Uniform Sarees' } }] },
+  { slug: 'uniform-dupattas', name: { en: 'Uniform Dupattas', fr: 'Dupattas d’Uniforme', ar: 'دوباتا الزي الموحد', es: 'Dupattas de Uniforme' }, intro: { en: 'Bulk uniform dupattas manufactured to institutional colour and fabric specifications.' }, fabricChoices: { en: 'Georgette Uniform Fabric, Micro Uniform Fabric' }, dimensions: { en: 'Custom institutional dimensions per order' }, finishing: { en: 'Colour-matched solid dyeing and overlock/hem finishing' }, images: [{ url: '/images/sectors/s4.jpg', alt: { en: 'Uniform Dupattas' } }] },
+];
+
+const MEDIA_SEED = [
+  { filename: 'vaibhav-logo.svg', originalName: 'vaibhav-logo.svg', url: '/images/vaibhav-logo.svg', mimeType: 'image/svg+xml', size: 9397, folder: 'brand', alt: { en: 'Vaibhav Silks Logo' } },
+  { filename: 'hero-fabric-rolls.jpg', originalName: 'hero-fabric-rolls.jpg', url: '/images/hero-fabric-rolls.jpg', mimeType: 'image/jpeg', size: 64884, folder: 'hero', alt: { en: 'Woven Fabric Rolls Warehouse' } },
+  { filename: 'hero-inset.jpg', originalName: 'hero-inset.jpg', url: '/images/hero-inset.jpg', mimeType: 'image/jpeg', size: 229871, folder: 'hero', alt: { en: 'Vaibhav Silks Textile Mill' } },
+  { filename: 'quality-banner.jpg', originalName: 'quality-banner.jpg', url: '/images/quality-banner.jpg', mimeType: 'image/jpeg', size: 197356, folder: 'hero', alt: { en: 'Fabric Quality Inspection' } },
+  { filename: 'footer-bg.jpg', originalName: 'footer-bg.jpg', url: '/images/footer-bg.jpg', mimeType: 'image/jpeg', size: 55443, folder: 'brand', alt: { en: 'Textile Drape Background' } },
+  { filename: 'c1.jpg', originalName: 'c1.jpg', url: '/images/collection/c1.jpg', mimeType: 'image/jpeg', size: 41173, folder: 'collection', alt: { en: 'Chiffon Fabrics' } },
+  { filename: 'c2.jpg', originalName: 'c2.jpg', url: '/images/collection/c2.jpg', mimeType: 'image/jpeg', size: 113087, folder: 'collection', alt: { en: 'Crepe Fabrics' } },
+  { filename: 'c3.jpg', originalName: 'c3.jpg', url: '/images/collection/c3.jpg', mimeType: 'image/jpeg', size: 69807, folder: 'collection', alt: { en: 'Satin Fabrics' } },
+  { filename: 'c4.jpg', originalName: 'c4.jpg', url: '/images/collection/c4.jpg', mimeType: 'image/jpeg', size: 50178, folder: 'collection', alt: { en: 'Georgette Fabrics' } },
+  { filename: 'p2.jpg', originalName: 'p2.jpg', url: '/images/collection/p2.jpg', mimeType: 'image/jpeg', size: 242097, folder: 'collection', alt: { en: 'Dyed Fabric Swatches' } },
+  { filename: 'p3.jpg', originalName: 'p3.jpg', url: '/images/collection/p3.jpg', mimeType: 'image/jpeg', size: 202684, folder: 'collection', alt: { en: 'Woven Satin Drape' } },
+  { filename: 'p4.jpg', originalName: 'p4.jpg', url: '/images/collection/p4.jpg', mimeType: 'image/jpeg', size: 248824, folder: 'collection', alt: { en: 'Jacquard Fabric Texture' } },
+  { filename: 'p5.jpg', originalName: 'p5.jpg', url: '/images/collection/p5.jpg', mimeType: 'image/jpeg', size: 283237, folder: 'collection', alt: { en: 'Printed Viscose Fabric' } },
+  { filename: 'p6.jpg', originalName: 'p6.jpg', url: '/images/collection/p6.jpg', mimeType: 'image/jpeg', size: 207000, folder: 'collection', alt: { en: 'Export Fabric Rolls' } },
+  { filename: 'p8.jpg', originalName: 'p8.jpg', url: '/images/collection/p8.jpg', mimeType: 'image/jpeg', size: 222887, folder: 'collection', alt: { en: 'Fine Woven Textile' } },
+  { filename: 'v1.jpg', originalName: 'v1.jpg', url: '/images/collection/v1.jpg', mimeType: 'image/jpeg', size: 205692, folder: 'collection', alt: { en: 'Voile Fabric Texture' } },
+  { filename: 's1.jpg', originalName: 's1.jpg', url: '/images/sectors/s1.jpg', mimeType: 'image/jpeg', size: 71656, folder: 'sectors', alt: { en: 'Slub & Linen-Look Sector' } },
+  { filename: 's2.jpg', originalName: 's2.jpg', url: '/images/sectors/s2.jpg', mimeType: 'image/jpeg', size: 78180, folder: 'sectors', alt: { en: 'Microfiber & Roto Sector' } },
+  { filename: 's3.jpg', originalName: 's3.jpg', url: '/images/sectors/s3.jpg', mimeType: 'image/jpeg', size: 62813, folder: 'sectors', alt: { en: 'Garment Manufacturing Sector' } },
+  { filename: 's4.jpg', originalName: 's4.jpg', url: '/images/sectors/s4.jpg', mimeType: 'image/jpeg', size: 56717, folder: 'sectors', alt: { en: 'Modest Fashion Sector' } },
+  { filename: 's5.jpg', originalName: 's5.jpg', url: '/images/sectors/s5.jpg', mimeType: 'image/jpeg', size: 59762, folder: 'sectors', alt: { en: 'Uniform Fabrics Sector' } },
+  { filename: 'faq-1.jpg', originalName: 'faq-1.jpg', url: '/images/faq-1.jpg', mimeType: 'image/jpeg', size: 132554, folder: 'faq', alt: { en: 'Self Jacquard Fabric' } },
+  { filename: 'faq-2.jpg', originalName: 'faq-2.jpg', url: '/images/faq-2.jpg', mimeType: 'image/jpeg', size: 240527, folder: 'faq', alt: { en: 'Viscose Rayon Fabric' } },
+  { filename: 'faq-3.jpg', originalName: 'faq-3.jpg', url: '/images/faq-3.jpg', mimeType: 'image/jpeg', size: 310625, folder: 'faq', alt: { en: 'Nylon Chiffon Fabric' } },
+  { filename: 'faq-4.jpg', originalName: 'faq-4.jpg', url: '/images/faq-4.jpg', mimeType: 'image/jpeg', size: 245792, folder: 'faq', alt: { en: 'Dobby & Chanderi Fabric' } },
 ];
 
 const APPLICATIONS = [
-  { slug: 'womens-apparel', kind: 'application', name: { en: "Women's Apparel" } },
-  { slug: 'modest-fashion', kind: 'application', name: { en: 'Modest Fashion' } },
-  { slug: 'traditional-ethnic-wear', kind: 'application', name: { en: 'Traditional & Ethnic Wear' } },
-  { slug: 'north-african-garments', kind: 'application', name: { en: 'North African Garments' } },
-  { slug: 'african-wraps-headwear', kind: 'application', name: { en: 'African Wraps & Headwear' } },
-  { slug: 'lingerie-nightwear', kind: 'application', name: { en: 'Lingerie & Nightwear' } },
-  { slug: 'uniforms', kind: 'application', name: { en: 'Uniforms' } },
-  { slug: 'garment-lining', kind: 'application', name: { en: 'Garment Lining' } },
-  { slug: 'shirting', kind: 'application', name: { en: 'Shirting' } },
-  { slug: 'decoration-events', kind: 'application', name: { en: 'Decoration & Events' } },
-  { slug: 'embroidery-printing', kind: 'application', name: { en: 'Embroidery & Printing' } },
-  { slug: 'north-african-traditional-wear-fabrics', kind: 'region', name: { en: 'North African Traditional Wear Fabrics' } },
-  { slug: 'gulf-traditional-wear-fabrics', kind: 'region', name: { en: 'Gulf Traditional Wear & Modest Fashion Fabrics' } },
-  { slug: 'west-african-clothing-fabrics', kind: 'region', name: { en: 'West African Traditional Clothing Fabrics' } },
-  { slug: 'east-african-clothing-fabrics', kind: 'region', name: { en: 'East African Traditional Clothing Fabrics' } },
+  { slug: 'womens-apparel', kind: 'application', heroImage: '/images/collection/c1.jpg', name: { en: "Women's Apparel" }, intro: { en: 'Chiffon, Crepe, Satin, Georgette, Viscose/Rayon and Dobby qualities for dresses, tops, blouses and gowns.' } },
+  { slug: 'modest-fashion', kind: 'application', heroImage: '/images/sectors/s4.jpg', name: { en: 'Modest Fashion' }, intro: { en: 'Voile, Chiffon, Crepe, Georgette and Jacquard qualities suited to abayas, hijabs, Shaylas and kaftans.' } },
+  { slug: 'traditional-ethnic-wear', kind: 'application', heroImage: '/images/collection/p4.jpg', name: { en: 'Traditional & Ethnic Wear' }, intro: { en: 'Georgette, Chiffon, Satin, Jacquard and Chanderi qualities for sarees, dupattas and ethnic wear.' } },
+  { slug: 'north-african-garments', kind: 'application', heroImage: '/images/collection/p3.jpg', name: { en: 'North African Garments' }, intro: { en: 'Satin, French Crepe, Chiffon and Metallic/Self Jacquard qualities for Caftan, Takchita, Gandoura and Galabeya.' } },
+  { slug: 'african-wraps-headwear', kind: 'application', heroImage: '/images/collection/v1.jpg', name: { en: 'African Wraps & Headwear' }, intro: { en: 'Cotton Feel Voile, Chiffon and lightweight woven fabrics for Melhfa, Toub, Dirac and Garbasaar.' } },
+  { slug: 'lingerie-nightwear', kind: 'application', heroImage: '/images/collection/c3.jpg', name: { en: 'Lingerie & Nightwear' }, intro: { en: 'Japanese Satin Crepe, French Crepe, and French Crepe Self Jacquard qualities for robes and sleepwear.' } },
+  { slug: 'uniforms', kind: 'application', heroImage: '/images/sectors/s5.jpg', name: { en: 'Uniforms' }, intro: { en: 'Russian Georgette, 70×68 Georgette, Poly Crepe and Micro uniform fabrics and finished uniform sets.' } },
+  { slug: 'garment-lining', kind: 'application', heroImage: '/images/sectors/s2.jpg', name: { en: 'Garment Lining' }, intro: { en: 'Microfiber Lining Fabric, Lightweight Microfiber and Plain Satin lining qualities.' } },
+  { slug: 'shirting', kind: 'application', heroImage: '/images/sectors/s1.jpg', name: { en: 'Shirting' }, intro: { en: 'Cotton Feel Microfiber Shirting, Peached Finish Microfiber and Slub/Linen-look fabrics.' } },
+  { slug: 'decoration-events', kind: 'application', heroImage: '/images/quality-banner.jpg', name: { en: 'Decoration & Events' }, intro: { en: 'Chiffon, Voile, Satin and Metallic Jacquard decorative woven fabrics.' } },
+  { slug: 'embroidery-printing', kind: 'application', heroImage: '/images/collection/p5.jpg', name: { en: 'Embroidery & Printing' }, intro: { en: 'Viscose Natural Crepe, Chiffon, Georgette and Crepe bases for embroidery and digital printing.' } },
+  { slug: 'north-african-traditional-wear-fabrics', kind: 'region', heroImage: '/images/collection/p2.jpg', name: { en: 'North African Traditional Wear Fabrics' }, intro: { en: 'Fabrics for Morocco, Algeria, Egypt, Tunisia and Libya (Caftan, Takchita, Gandoura, Galabeya).' } },
+  { slug: 'gulf-traditional-wear-fabrics', kind: 'region', heroImage: '/images/sectors/s3.jpg', name: { en: 'Gulf Traditional Wear & Modest Fashion Fabrics' }, intro: { en: 'Chiffon, Voile, Crepe, Satin and Jacquard for UAE, Saudi Arabia, Oman, Qatar, Kuwait and Bahrain.' } },
+  { slug: 'west-african-clothing-fabrics', kind: 'region', heroImage: '/images/collection/p6.jpg', name: { en: 'West African Traditional Clothing Fabrics' }, intro: { en: 'Crepe, Satin, Chiffon and Jacquard for Senegal, Mali, Guinea, Nigeria and Ghana.' } },
+  { slug: 'east-african-clothing-fabrics', kind: 'region', heroImage: '/images/collection/p8.jpg', name: { en: 'East African Traditional Clothing Fabrics' }, intro: { en: 'Chiffon, Voile and decorative weaves for Somalia, Djibouti, Ethiopia and Kenya.' } },
 ];
 
 export async function runSeed() {
@@ -277,13 +307,46 @@ export async function runSeed() {
     await AttributeDefinition.findOneAndUpdate({ key: a.key }, a, { upsert: true });
   }
 
-  // 8. Categories, FinishedProducts, Applications
+  // 8. Categories, Products, FinishedProducts, Applications & MediaAssets
+  let productOrder = 1;
   for (let i = 0; i < CATEGORIES.length; i++) {
-    await Category.findOneAndUpdate(
-      { slug: CATEGORIES[i].slug },
-      { ...CATEGORIES[i], order: i + 1, status: 'published' },
-      { upsert: true }
+    const { qualities, ...catData } = CATEGORIES[i];
+    const catDoc = await Category.findOneAndUpdate(
+      { slug: catData.slug },
+      { ...catData, heroImageAlt: { en: catData.name.en }, order: i + 1, status: 'published' },
+      { upsert: true, new: true }
     );
+    for (const qName of qualities) {
+      const pSlug = qName
+        .toLowerCase()
+        .replace(/×/g, 'x')
+        .replace(/&/g, 'and')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+      await Product.findOneAndUpdate(
+        { slug: pSlug },
+        {
+          slug: pSlug,
+          name: { en: qName },
+          categories: catDoc ? [catDoc._id] : [],
+          images: [{ url: catData.heroImage, alt: { en: qName }, kind: 'product' }],
+          description: { en: `${qName} manufactured and exported in bulk by Vaibhav Silks, Surat, India.` },
+          attributes: {
+            composition: catData.slug.includes('viscose') ? 'Viscose / Rayon' : catData.slug.includes('nylon') ? 'Nylon' : 'Polyester / Blended Woven',
+            finish: 'RFD / Solid Dyed / Printed',
+            colours: 'Custom Pantone & Shade Card',
+            packing: 'Export Roll / Bale Packing',
+          },
+          attributeTokens: ['RFD / Solid Dyed / Printed'],
+          status: 'published',
+          order: productOrder++,
+        },
+        { upsert: true }
+      );
+    }
+  }
+  for (const m of MEDIA_SEED) {
+    await MediaAsset.findOneAndUpdate({ url: m.url }, m, { upsert: true });
   }
   for (let i = 0; i < FINISHED.length; i++) {
     await FinishedProduct.findOneAndUpdate(
