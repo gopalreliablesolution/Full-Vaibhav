@@ -1,36 +1,28 @@
 import mongoose, { Document, Schema, Types } from 'mongoose';
-import { LocalizedText, localizedTextSchema, SeoFields, seoSchema } from './common';
+import { LocalizedMap, PublishStatus, SeoFields, seoSchema, TranslationState } from './common';
 
 export interface ProductImage {
   url: string;
-  alt: LocalizedText;
+  alt: LocalizedMap;
   kind: 'product' | 'texture' | 'drape';
-}
-
-export interface ProductSpecs {
-  composition: LocalizedText;
-  gsm: string;
-  gsmNumeric?: number;
-  width: string;
-  weave: LocalizedText;
-  finish: LocalizedText;
-  colours: LocalizedText;
-  packing: LocalizedText;
-  moq: LocalizedText;
 }
 
 export interface IProduct extends Document {
   slug: string;
   sku?: string;
-  name: LocalizedText;
+  name: LocalizedMap;
   categories: Types.ObjectId[];
-  images: ProductImage[];
-  specs: ProductSpecs;
   applications: Types.ObjectId[];
-  description: LocalizedText;
   relatedProducts: Types.ObjectId[];
-  whatsappTemplate?: LocalizedText;
-  isPublished: boolean;
+  images: ProductImage[];
+  attributes: Record<string, unknown>;
+  attributeTokens: string[];
+  description: LocalizedMap;
+  whatsappTemplate?: LocalizedMap;
+  status: PublishStatus;
+  publishedAt?: Date | null;
+  scheduledAt?: Date | null;
+  translationStatus: Record<string, TranslationState>;
   order: number;
   seo: SeoFields;
   createdAt: Date;
@@ -40,7 +32,7 @@ export interface IProduct extends Document {
 const productImageSchema = new Schema<ProductImage>(
   {
     url: { type: String, required: true },
-    alt: { type: localizedTextSchema, default: () => ({}) },
+    alt: { type: Schema.Types.Mixed, default: () => ({}) },
     kind: { type: String, enum: ['product', 'texture', 'drape'], default: 'product' },
   },
   { _id: false }
@@ -50,32 +42,28 @@ const productSchema = new Schema<IProduct>(
   {
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
     sku: { type: String, trim: true },
-    name: { type: localizedTextSchema, required: true },
+    name: { type: Schema.Types.Mixed, default: () => ({}) },
     categories: [{ type: Schema.Types.ObjectId, ref: 'Category' }],
-    images: { type: [productImageSchema], default: [] },
-    specs: {
-      composition: { type: localizedTextSchema, default: () => ({}) },
-      gsm: { type: String, default: '' },
-      gsmNumeric: { type: Number },
-      width: { type: String, default: '' },
-      weave: { type: localizedTextSchema, default: () => ({}) },
-      finish: { type: localizedTextSchema, default: () => ({}) },
-      colours: { type: localizedTextSchema, default: () => ({}) },
-      packing: { type: localizedTextSchema, default: () => ({}) },
-      moq: { type: localizedTextSchema, default: () => ({}) },
-    },
     applications: [{ type: Schema.Types.ObjectId, ref: 'Application' }],
-    description: { type: localizedTextSchema, default: () => ({}) },
     relatedProducts: [{ type: Schema.Types.ObjectId, ref: 'Product' }],
-    whatsappTemplate: { type: localizedTextSchema, default: () => ({}) },
-    isPublished: { type: Boolean, default: true },
+    images: { type: [productImageSchema], default: [] },
+    attributes: { type: Schema.Types.Mixed, default: () => ({}) },
+    attributeTokens: { type: [String], default: [] },
+    description: { type: Schema.Types.Mixed, default: () => ({}) },
+    whatsappTemplate: { type: Schema.Types.Mixed, default: () => ({}) },
+    status: { type: String, enum: ['draft', 'published'], default: 'published' },
+    publishedAt: { type: Date, default: null },
+    scheduledAt: { type: Date, default: null },
+    translationStatus: { type: Schema.Types.Mixed, default: () => ({}) },
     order: { type: Number, default: 0 },
     seo: { type: seoSchema, default: () => ({}) },
   },
   { timestamps: true }
 );
 
-productSchema.index({ categories: 1, isPublished: 1, order: 1 });
-productSchema.index({ 'specs.gsmNumeric': 1, 'specs.width': 1 });
+productSchema.index({ categories: 1, status: 1, order: 1 });
+productSchema.index({ applications: 1, status: 1 });
+productSchema.index({ attributeTokens: 1, status: 1 });
+productSchema.index({ status: 1, scheduledAt: 1 });
 
 export const Product = mongoose.model<IProduct>('Product', productSchema);

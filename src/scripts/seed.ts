@@ -61,6 +61,7 @@ const APPLICATIONS = [
   'Fashion Apparel',
 ];
 
+
 function toSlug(value: string): string {
   return value
     .toLowerCase()

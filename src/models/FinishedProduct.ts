@@ -1,18 +1,19 @@
 import mongoose, { Document, Schema } from 'mongoose';
-import { LocalizedText, localizedTextSchema, SeoFields, seoSchema } from './common';
+import { LocalizedMap, PublishStatus, SeoFields, seoSchema } from './common';
 
 export interface IFinishedProduct extends Document {
   slug: string;
-  name: LocalizedText;
-  intro: LocalizedText;
-  dimensions: LocalizedText;
-  fabrics: LocalizedText;
-  finishing: LocalizedText;
-  packing: LocalizedText;
-  moq: LocalizedText;
-  images: Array<{ url: string; alt: LocalizedText }>;
+  name: LocalizedMap;
+  intro: LocalizedMap;
+  dimensions: LocalizedMap;
+  fabricChoices: LocalizedMap;
+  finishing: LocalizedMap;
+  images: Array<{ url: string; alt: LocalizedMap }>;
+  attributes: Record<string, unknown>;
+  status: PublishStatus;
+  publishedAt?: Date | null;
+  scheduledAt?: Date | null;
   order: number;
-  isPublished: boolean;
   seo: SeoFields;
   createdAt: Date;
   updatedAt: Date;
@@ -21,25 +22,23 @@ export interface IFinishedProduct extends Document {
 const finishedProductSchema = new Schema<IFinishedProduct>(
   {
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
-    name: { type: localizedTextSchema, required: true },
-    intro: { type: localizedTextSchema, default: () => ({}) },
-    dimensions: { type: localizedTextSchema, default: () => ({}) },
-    fabrics: { type: localizedTextSchema, default: () => ({}) },
-    finishing: { type: localizedTextSchema, default: () => ({}) },
-    packing: { type: localizedTextSchema, default: () => ({}) },
-    moq: { type: localizedTextSchema, default: () => ({}) },
-    images: [
-      {
-        url: { type: String, required: true },
-        alt: { type: localizedTextSchema, default: () => ({}) },
-      },
-    ],
+    name: { type: Schema.Types.Mixed, default: () => ({}) },
+    intro: { type: Schema.Types.Mixed, default: () => ({}) },
+    dimensions: { type: Schema.Types.Mixed, default: () => ({}) },
+    fabricChoices: { type: Schema.Types.Mixed, default: () => ({}) },
+    finishing: { type: Schema.Types.Mixed, default: () => ({}) },
+    images: { type: Schema.Types.Mixed, default: [] },
+    attributes: { type: Schema.Types.Mixed, default: () => ({}) },
+    status: { type: String, enum: ['draft', 'published'], default: 'published' },
+    publishedAt: { type: Date, default: null },
+    scheduledAt: { type: Date, default: null },
     order: { type: Number, default: 0 },
-    isPublished: { type: Boolean, default: true },
     seo: { type: seoSchema, default: () => ({}) },
   },
   { timestamps: true }
 );
+
+finishedProductSchema.index({ status: 1, order: 1 });
 
 export const FinishedProduct = mongoose.model<IFinishedProduct>(
   'FinishedProduct',

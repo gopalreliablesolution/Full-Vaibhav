@@ -1,15 +1,16 @@
 import mongoose, { Document, Schema } from 'mongoose';
-import { LocalizedText, localizedTextSchema } from './common';
+import { LocalizedMap } from './common';
 
 export interface IUiString extends Document {
   key: string;
-  values: LocalizedText;
+  values: LocalizedMap;
+  updatedAt: Date;
 }
 
 const uiStringSchema = new Schema<IUiString>(
   {
     key: { type: String, required: true, unique: true, trim: true },
-    values: { type: localizedTextSchema, default: () => ({}) },
+    values: { type: Schema.Types.Mixed, default: () => ({}) },
   },
   { timestamps: true }
 );

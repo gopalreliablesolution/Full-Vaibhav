@@ -8,11 +8,12 @@ if (!fs.existsSync(uploadRoot)) {
   fs.mkdirSync(uploadRoot, { recursive: true });
 }
 
-const allowedMimeTypes = new Set([
+export const DEFAULT_ALLOWED_MIMES = new Set([
   'image/jpeg',
   'image/png',
   'image/webp',
   'image/avif',
+  'image/svg+xml',
   'application/pdf',
 ]);
 
@@ -21,12 +22,14 @@ const storage = multer.diskStorage({
     cb(null, uploadRoot);
   },
   filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
+    const ext = path.extname(file.originalname).toLowerCase().replace(/[^.a-z0-9]/g, '');
     const base = path
-      .basename(file.originalname, ext)
+      .basename(file.originalname, path.extname(file.originalname))
       .replace(/[^a-z0-9-_]/gi, '-')
+      .replace(/-+/g, '-')
+      .slice(0, 60)
       .toLowerCase();
-    cb(null, `${Date.now()}-${base}${ext}`);
+    cb(null, `${Date.now()}-${base || 'file'}${ext}`);
   },
 });
 
@@ -36,10 +39,10 @@ export const upload = multer({
     fileSize: env.maxUploadMb * 1024 * 1024,
   },
   fileFilter: (_req, file, cb) => {
-    if (allowedMimeTypes.has(file.mimetype)) {
+    if (DEFAULT_ALLOWED_MIMES.has(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error('Unsupported file type. Allowed: JPG, PNG, WebP, AVIF, PDF'));
+      cb(new Error('Unsupported file type'));
     }
   },
 });

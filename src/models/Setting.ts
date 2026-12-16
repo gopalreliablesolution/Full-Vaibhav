@@ -1,90 +1,40 @@
 import mongoose, { Document, Schema } from 'mongoose';
-import { LocalizedText, localizedTextSchema } from './common';
+
+export type SettingValueType = 'string' | 'number' | 'boolean' | 'json' | 'color' | 'image' | 'richtext';
 
 export interface ISetting extends Document {
+  group: string;
   key: string;
-  companyName: string;
-  foundingYear: number;
-  address: LocalizedText;
-  phones: string[];
-  whatsappNumber: string;
-  whatsappDefaultMessage: LocalizedText;
-  emails: {
-    sales: string;
-    info: string;
-    owner: string;
-  };
-  mapPin: {
-    lat: number;
-    lng: number;
-    embedUrl: string;
-  };
-  openingHours: LocalizedText;
-  socialLinks: Array<{ platform: string; url: string }>;
-  branding: {
-    logoUrl: string;
-    faviconUrl: string;
-    ogImageUrl: string;
-    primaryOrange: string;
-    primaryBlue: string;
-    deepNavy: string;
-  };
-  enabledLanguages: string[];
-  defaultLanguage: string;
-  analytics: {
-    ga4Id: string;
-    gscTag: string;
-  };
-  cataloguePdf: {
-    url: LocalizedText;
-    label: LocalizedText;
-    version: string;
-  };
+  label: string;
+  description: string;
+  valueType: SettingValueType;
+  value: unknown;
+  isSecret: boolean;
+  isPublic: boolean;
+  order: number;
   updatedAt: Date;
 }
 
 const settingSchema = new Schema<ISetting>(
   {
-    key: { type: String, required: true, unique: true, default: 'global' },
-    companyName: { type: String, default: 'Vaibhav Silks' },
-    foundingYear: { type: Number, default: 1990 },
-    address: { type: localizedTextSchema, default: () => ({}) },
-    phones: { type: [String], default: ['+91 8000123187'] },
-    whatsappNumber: { type: String, default: '+918000123187' },
-    whatsappDefaultMessage: { type: localizedTextSchema, default: () => ({}) },
-    emails: {
-      sales: { type: String, default: 'sales@vaibhavsilks.com' },
-      info: { type: String, default: 'info@vaibhavsilks.com' },
-      owner: { type: String, default: 'vaibhav@vaibhavsilks.com' },
+    group: { type: String, required: true, trim: true, lowercase: true },
+    key: { type: String, required: true, unique: true, trim: true },
+    label: { type: String, required: true, trim: true },
+    description: { type: String, default: '' },
+    valueType: {
+      type: String,
+      enum: ['string', 'number', 'boolean', 'json', 'color', 'image', 'richtext'],
+      default: 'string',
     },
-    mapPin: {
-      lat: { type: Number, default: 21.186 },
-      lng: { type: Number, default: 72.838 },
-      embedUrl: { type: String, default: '' },
-    },
-    openingHours: { type: localizedTextSchema, default: () => ({}) },
-    socialLinks: [{ platform: String, url: String }],
-    branding: {
-      logoUrl: { type: String, default: '/images/logo.svg' },
-      faviconUrl: { type: String, default: '/favicon.ico' },
-      ogImageUrl: { type: String, default: '/images/og-default.jpg' },
-      primaryOrange: { type: String, default: '#E8821E' },
-      primaryBlue: { type: String, default: '#1F6FB2' },
-      deepNavy: { type: String, default: '#10304A' },
-    },
-    enabledLanguages: { type: [String], default: ['en', 'fr', 'ar', 'es'] },
-    defaultLanguage: { type: String, default: 'en' },
-    analytics: {
-      ga4Id: { type: String, default: '' },
-      gscTag: { type: String, default: '' },
-    },
-    cataloguePdf: {
-      url: { type: localizedTextSchema, default: () => ({}) },
-      label: { type: localizedTextSchema, default: () => ({}) },
-      version: { type: String, default: '1.0' },
-    },
+    value: { type: Schema.Types.Mixed, default: '' },
+    isSecret: { type: Boolean, default: false },
+    isPublic: { type: Boolean, default: true },
+    order: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
+
+settingSchema.index({ group: 1, order: 1 });
+settingSchema.index({ isPublic: 1 });
 
 export const Setting = mongoose.model<ISetting>('Setting', settingSchema);
