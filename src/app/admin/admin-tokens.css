@@ -1,0 +1,34 @@
+.admin-shell {
+  --adm-bg: #f8fafc;
+  --adm-surface: #ffffff;
+  --adm-surface-2: #f1f5f9;
+  --adm-border: #e2e8f0;
+  --adm-text: #0f172a;
+  --adm-muted: #475569;
+  --adm-primary: var(--adm-site-primary, #005f9e);
+  --adm-primary-fg: #ffffff;
+  --adm-success: #15803d;
+  --adm-warning: #d97706;
+  --adm-danger: #dc2626;
+  --adm-info: #0284c7;
+  --adm-radius: 8px;
+  --adm-radius-lg: 10px;
+  background-color: var(--adm-bg);
+  color: var(--adm-text);
+}
+
+.admin-shell.dark {
+  --adm-bg: #0b1120;
+  --adm-surface: #111827;
+  --adm-surface-2: #1e293b;
+  --adm-border: #1f2937;
+  --adm-text: #f8fafc;
+  --adm-muted: #94a3b8;
+  --adm-primary: var(--adm-site-primary, #38bdf8);
+  --adm-primary-fg: #0b1120;
+}
+
+.admin-shell *:focus-visible {
+  outline: 2px solid var(--adm-primary);
+  outline-offset: 2px;
+}
