@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
+import { trackCmsEvent } from '@/components/AnalyticsScripts';
 import { APPLICATIONS_LIST, COMPANY_INFO } from '@/data/catalogue';
 import { Locale, UI_STRINGS } from '@/lib/i18n';
 
@@ -28,9 +29,11 @@ export function B2BEnquiryForm({
 
     const formData = new FormData(e.currentTarget);
     formData.set('language', locale);
+    formData.set('consent', 'true');
     if (file) formData.set('attachment', file);
 
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+    const rawApi = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/+$/, '');
+    const apiUrl = rawApi ? (rawApi.endsWith('/v1') ? rawApi : `${rawApi}/v1`) : '';
     if (!apiUrl) {
       const ref = `VS-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
       router.push(`/${locale}/request-a-quote/thank-you?ref=${encodeURIComponent(ref)}`);
@@ -48,6 +51,7 @@ export function B2BEnquiryForm({
         setSubmitting(false);
         return;
       }
+      trackCmsEvent('generate_lead', { form: 'b2b-enquiry' });
       router.push(
         `/${locale}/request-a-quote/thank-you?ref=${encodeURIComponent(data.referenceNumber)}`
       );

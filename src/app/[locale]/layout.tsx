@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
+import { AnalyticsScripts } from '@/components/AnalyticsScripts';
 import { CookieConsentBanner } from '@/components/CookieConsentBanner';
 import { WhatsAppFloating } from '@/components/WhatsAppFloating';
+import { fetchBootstrap } from '@/lib/cms';
 import { Locale, SUPPORTED_LOCALES, isRtlLocale, isValidLocale } from '@/lib/i18n';
 
 export function generateStaticParams() {
@@ -20,9 +22,11 @@ export default async function LocaleLayout({
   }
 
   const rtl = isRtlLocale(locale as Locale);
+  const bootstrap = await fetchBootstrap(locale);
 
   return (
     <div dir={rtl ? 'rtl' : 'ltr'}>
+      <AnalyticsScripts bootstrap={bootstrap} />
       {children}
       <WhatsAppFloating locale={locale as Locale} />
       <CookieConsentBanner />
