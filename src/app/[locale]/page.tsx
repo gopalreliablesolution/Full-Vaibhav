@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { ApplicationsSection } from '@/components/ApplicationsSection';
 import { BlogSection } from '@/components/BlogSection';
 import { CollectionSection } from '@/components/CollectionSection';
@@ -7,7 +8,7 @@ import { FaqSection } from '@/components/FaqSection';
 import { Footer } from '@/components/Footer';
 import { HeroHeader } from '@/components/HeroHeader';
 import { QualitySplitSection } from '@/components/QualitySplitSection';
-import { Locale, UI_STRINGS } from '@/lib/i18n';
+import { DEFAULT_LOCALE, Locale, UI_STRINGS, isValidLocale } from '@/lib/i18n';
 import { buildMetadata, buildOrganizationJsonLd } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -27,8 +28,9 @@ export default async function LocalizedHome({
   params: Promise<{ locale: string }>;
 }) {
   const { locale: rawLocale } = await params;
+  if (!isValidLocale(rawLocale)) notFound();
   const locale = rawLocale as Locale;
-  const t = UI_STRINGS[locale];
+  const t = UI_STRINGS[locale] ?? UI_STRINGS[DEFAULT_LOCALE];
   const orgJsonLd = buildOrganizationJsonLd();
 
   const hero = (
