@@ -90,7 +90,7 @@ export function BlogSection() {
   return (
     <section
       id="blog"
-      className="flex min-h-dvh w-full flex-col justify-center overflow-hidden bg-white py-14 lg:h-dvh lg:py-16"
+      className="flex min-h-dvh w-full flex-col justify-center overflow-hidden bg-white pb-10 pt-24 lg:h-dvh lg:pb-10 lg:pt-24"
     >
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-2xl text-center">

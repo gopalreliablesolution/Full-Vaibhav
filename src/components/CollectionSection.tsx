@@ -23,7 +23,7 @@ export function CollectionSection() {
   return (
     <section
       id="fabrics"
-      className="relative flex min-h-dvh w-full flex-col justify-center overflow-hidden bg-white py-10 lg:h-dvh lg:py-12"
+      className="relative flex min-h-dvh w-full flex-col justify-center overflow-hidden bg-white pb-8 pt-24 lg:h-dvh lg:pb-8 lg:pt-24"
     >
       <Image
         src="/images/collection/white-silk-bg.jpg"
