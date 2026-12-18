@@ -34,7 +34,7 @@ function setAuthCookies(res: Response, accessToken: string, refreshToken: string
   const baseOpts = {
     httpOnly: true,
     secure: env.cookieSecure,
-    sameSite: 'lax' as const,
+    sameSite: env.cookieSecure ? ('none' as const) : ('lax' as const),
     path: '/',
     ...(env.cookieDomain ? { domain: env.cookieDomain } : {}),
   };
@@ -47,7 +47,7 @@ function setAuthCookies(res: Response, accessToken: string, refreshToken: string
   res.cookie('vs_csrf', crypto.randomBytes(24).toString('hex'), {
     httpOnly: false,
     secure: env.cookieSecure,
-    sameSite: 'lax' as const,
+    sameSite: env.cookieSecure ? ('none' as const) : ('lax' as const),
     path: '/',
     maxAge: env.jwtRefreshDays * 24 * 60 * 60 * 1000,
     ...(env.cookieDomain ? { domain: env.cookieDomain } : {}),
