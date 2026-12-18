@@ -31,16 +31,16 @@ export function HeroHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
 
   return (
     <>
-      <div className="relative z-20 mx-auto w-full max-w-[1200px] px-4 pt-5 sm:px-6 lg:px-8">
-        <header className="flex items-center justify-between gap-4 rounded-xl bg-white px-5 py-2.5">
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-[70] mx-auto w-full max-w-[1200px] px-4 pt-5 sm:px-6 lg:px-8">
+        <header className="pointer-events-auto flex items-center justify-between gap-4 rounded-xl border border-[#E2E8F0]/80 bg-white/95 px-5 py-2.5 shadow-md backdrop-blur">
           <Link href={`/${locale}`} aria-label="Vaibhav Silks" className="shrink-0">
             <Image
               src="/images/vaibhav-logo.svg"
               alt="Vaibhav Silks"
-              width={115}
-              height={46}
+              width={145}
+              height={58}
               priority
-              className="h-10 w-auto sm:h-11"
+              className="h-12 w-auto sm:h-14"
             />
           </Link>
 

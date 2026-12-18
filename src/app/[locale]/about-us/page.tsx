@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
+import { fetchBootstrap, pickLoc, resolveMediaUrl } from '@/lib/cms';
 import { Locale } from '@/lib/i18n';
 import { PAGE_STRINGS } from '@/lib/page-i18n';
 import { buildMetadata } from '@/lib/seo';
@@ -21,6 +22,8 @@ export default async function AboutUsPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   const loc = locale as Locale;
   const t = PAGE_STRINGS[loc].about;
+  const bootstrap = await fetchBootstrap(loc);
+  const certs = bootstrap?.certifications || [];
 
   return (
     <div className="min-h-screen bg-white">
@@ -77,6 +80,44 @@ export default async function AboutUsPage({ params }: { params: Promise<{ locale
             <p className="mt-3 text-sm leading-relaxed text-[#475569]">{t.missionBody}</p>
           </div>
         </div>
+
+        {certs.length > 0 && (
+          <section className="mt-14">
+            <h2 className="text-2xl font-bold tracking-[-0.02em] text-[#0F172A]">
+              Certifications &amp; Quality Standards
+            </h2>
+            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {certs.map((c) => {
+                const name = pickLoc(c.name, loc, 'en');
+                const img = resolveMediaUrl(c.imageUrl);
+                return (
+                  <div
+                    key={c._id}
+                    className="flex items-center gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm"
+                  >
+                    {img && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={img}
+                        alt={name}
+                        className="h-16 w-16 shrink-0 rounded-lg border border-[#E2E8F0] object-contain p-1"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <h3 className="truncate text-base font-semibold text-[#0F172A]">{name}</h3>
+                      {c.issuer && <p className="mt-0.5 text-xs text-[#475569]">{c.issuer}</p>}
+                      {c.certificateNo && (
+                        <p className="mt-1 font-mono text-[11px] text-[#0072BC]">
+                          {c.certificateNo}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </main>
 
       <Footer />

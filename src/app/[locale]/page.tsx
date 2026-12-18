@@ -34,7 +34,7 @@ export default async function LocalizedHome({
   const orgJsonLd = buildOrganizationJsonLd();
 
   const hero = (
-    <section className="relative flex h-dvh w-full flex-col justify-between overflow-hidden bg-black">
+    <section className="relative flex h-dvh w-full flex-col justify-end overflow-hidden bg-black">
       <video
         autoPlay
         loop
@@ -47,9 +47,7 @@ export default async function LocalizedHome({
 
       <div className="absolute inset-0 bg-black/20" aria-hidden="true" />
 
-      <HeroHeader locale={locale} />
-
-      <div className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-14 pt-16 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:pb-16">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pb-14 pt-28 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:pb-16">
         <div className="max-w-2xl">
           <p className="text-sm font-medium text-white/90">{t.hero.subtitle}</p>
           <h1 className="mt-3 text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-white sm:text-5xl lg:text-[56px]">
@@ -73,6 +71,7 @@ export default async function LocalizedHome({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
       />
+      <HeroHeader locale={locale} />
       <CurtainScrollShell
         slides={[
           hero,

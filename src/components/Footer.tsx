@@ -53,9 +53,9 @@ export function Footer() {
                   <Image
                     src="/images/vaibhav-logo.svg"
                     alt="Vaibhav Silks"
-                    width={120}
-                    height={48}
-                    className="h-11 w-auto"
+                    width={150}
+                    height={60}
+                    className="h-14 w-auto"
                   />
                 </Link>
                 <h2 className="mt-6 max-w-xs text-xl font-semibold leading-[1.3] tracking-[-0.02em] text-[#0F172A] sm:text-2xl">

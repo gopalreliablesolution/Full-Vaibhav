@@ -47,10 +47,10 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
           <Image
             src="/images/vaibhav-logo.svg"
             alt="Vaibhav Silks"
-            width={115}
-            height={46}
+            width={145}
+            height={58}
             priority
-            className="h-10 w-auto sm:h-11"
+            className="h-12 w-auto sm:h-14"
           />
         </Link>
 
