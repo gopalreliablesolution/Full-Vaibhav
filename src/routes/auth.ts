@@ -30,7 +30,7 @@ function sha256(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
-function setAuthCookies(res: Response, accessToken: string, refreshToken: string): void {
+function setAuthCookies(res: Response, accessToken: string, refreshToken: string): string {
   const baseOpts = {
     httpOnly: true,
     secure: env.cookieSecure,
@@ -44,7 +44,8 @@ function setAuthCookies(res: Response, accessToken: string, refreshToken: string
     ...baseOpts,
     maxAge: env.jwtRefreshDays * 24 * 60 * 60 * 1000,
   });
-  res.cookie('vs_csrf', crypto.randomBytes(24).toString('hex'), {
+  const csrfToken = crypto.randomBytes(24).toString('hex');
+  res.cookie('vs_csrf', csrfToken, {
     httpOnly: false,
     secure: env.cookieSecure,
     sameSite: env.cookieSecure ? ('none' as const) : ('lax' as const),
@@ -52,6 +53,7 @@ function setAuthCookies(res: Response, accessToken: string, refreshToken: string
     maxAge: env.jwtRefreshDays * 24 * 60 * 60 * 1000,
     ...(env.cookieDomain ? { domain: env.cookieDomain } : {}),
   });
+  return csrfToken;
 }
 
 function clearAuthCookies(res: Response): void {
@@ -111,10 +113,11 @@ router.post('/login', loginLimiter, async (req, res, next) => {
     );
 
     const role = await Role.findOne({ key: user.roleKey }).lean();
-    setAuthCookies(res, accessToken, refreshToken);
+    const csrfToken = setAuthCookies(res, accessToken, refreshToken);
 
     res.json({
       token: accessToken,
+      csrfToken,
       user: {
         id: user.id,
         name: user.name,
@@ -172,8 +175,8 @@ router.post('/refresh', async (req, res, next) => {
       { expiresIn: env.jwtAccessExpiresIn as jwt.SignOptions['expiresIn'] }
     );
 
-    setAuthCookies(res, accessToken, nextRefresh);
-    res.json({ ok: true, token: accessToken });
+    const csrfToken = setAuthCookies(res, accessToken, nextRefresh);
+    res.json({ ok: true, token: accessToken, csrfToken });
   } catch (err) {
     next(err);
   }

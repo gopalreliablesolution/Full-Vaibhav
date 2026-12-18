@@ -20,9 +20,20 @@ export function createApp() {
   app.use(httpLogger);
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(compression());
+  const allowedOrigins = new Set(
+    [
+      env.frontendUrl,
+      'https://full-vaibhav.vercel.app',
+      'https://vaibhav-silks.vercel.app',
+      'http://localhost:3000',
+    ].filter(Boolean)
+  );
   app.use(
     cors({
-      origin: env.frontendUrl,
+      origin: (origin, cb) => {
+        if (!origin || allowedOrigins.has(origin)) cb(null, true);
+        else cb(null, false);
+      },
       credentials: true,
     })
   );
