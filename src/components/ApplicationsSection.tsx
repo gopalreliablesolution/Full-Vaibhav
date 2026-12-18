@@ -24,7 +24,7 @@ export function ApplicationsSection() {
   return (
     <section
       id="applications"
-      className="flex min-h-dvh w-full flex-col justify-center bg-[#F8FAFC] pb-10 pt-24 lg:h-dvh lg:pb-10 lg:pt-24"
+      className="flex min-h-dvh w-full flex-col justify-center bg-[#F8FAFC] pb-10 pt-28 lg:h-dvh lg:justify-start lg:pb-10 lg:pt-32"
     >
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-2xl text-center">

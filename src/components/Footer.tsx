@@ -19,7 +19,7 @@ export function Footer() {
   return (
     <footer
       id="footer-slide"
-      className="relative z-20 flex min-h-dvh w-full flex-col justify-center overflow-hidden bg-[#0B2A4A] pb-6 pt-24 shadow-[0_-18px_45px_rgba(0,0,0,0.22)] sm:pb-8 sm:pt-24 lg:pb-6 lg:pt-24"
+      className="relative z-20 flex min-h-dvh w-full flex-col justify-center overflow-hidden bg-[#0B2A4A] pb-6 pt-28 shadow-[0_-18px_45px_rgba(0,0,0,0.22)] sm:pb-8 sm:pt-28 lg:pb-6 lg:pt-28"
     >
       <Image
         src="/images/footer-bg.jpg"
