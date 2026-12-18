@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
 import { fetchBootstrap, pickLoc, resolveMediaUrl } from '@/lib/cms';
@@ -19,6 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 export default async function AboutUsPage({ params }: { params: Promise<{ locale: string }> }) {
+  await connection();
   const { locale } = await params;
   const loc = locale as Locale;
   const t = PAGE_STRINGS[loc].about;

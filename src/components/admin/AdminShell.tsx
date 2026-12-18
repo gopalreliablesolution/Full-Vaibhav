@@ -97,19 +97,19 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    heading: 'Email & SEO',
+    heading: 'Email',
     items: [
       { key: 'email-templates', label: 'Email Templates', icon: Mail },
-      { key: 'email-rules', label: 'Auto-Reply Rules', icon: Send },
-      { key: 'redirects', label: 'URL Redirects & 404s', icon: Link2 },
+      // { key: 'email-rules', label: 'Auto-Reply Rules', icon: Send },
+      // { key: 'redirects', label: 'URL Redirects & 404s', icon: Link2 },
     ],
   },
   {
-    heading: 'Settings & Access',
+    heading: 'Settings',
     items: [
       { key: 'settings', label: 'Site Settings', icon: Settings },
-      { key: 'roles', label: 'Users & Permissions', icon: Shield },
-      { key: 'security', label: 'Security & Activity', icon: History },
+      // { key: 'roles', label: 'Users & Permissions', icon: Shield },
+      // { key: 'security', label: 'Security & Activity', icon: History },
     ],
   },
 ];
