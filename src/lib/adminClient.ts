@@ -12,6 +12,25 @@ function getCookie(name: string): string {
   return match ? decodeURIComponent(match[2]) : '';
 }
 
+function getStored(key: string): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return sessionStorage.getItem(key) || '';
+  } catch {
+    return '';
+  }
+}
+
+function setStored(key: string, val: string) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (val) sessionStorage.setItem(key, val);
+    else sessionStorage.removeItem(key);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export async function adminFetch<T = Record<string, unknown>>(
   path: string,
   init: RequestInit = {},
@@ -20,8 +39,17 @@ export async function adminFetch<T = Record<string, unknown>>(
   const api = getApiV1();
   if (!api) return { ok: false, status: 0, data: null, error: 'NEXT_PUBLIC_API_URL not set' };
 
+  if (path === '/auth/logout') {
+    setStored('vs_admin_token', '');
+    setStored('vs_admin_csrf', '');
+  }
+
   const headers = new Headers(init.headers || {});
-  const csrf = getCookie('vs_csrf');
+  const csrf = getCookie('vs_csrf') || getStored('vs_admin_csrf');
+  const bearer = getStored('vs_admin_token');
+  if (bearer && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${bearer}`);
+  }
   if (csrf && init.method && init.method !== 'GET') {
     headers.set('x-csrf-token', csrf);
   }
@@ -42,11 +70,19 @@ export async function adminFetch<T = Record<string, unknown>>(
       headers: csrf ? { 'x-csrf-token': csrf } : {},
     });
     if (refRes.ok) {
+      const refData = (await refRes.json().catch(() => null)) as { token?: string; csrfToken?: string } | null;
+      if (refData?.token) setStored('vs_admin_token', refData.token);
+      if (refData?.csrfToken) setStored('vs_admin_csrf', refData.csrfToken);
       return adminFetch<T>(path, init, false);
     }
   }
 
   const data = (await res.json().catch(() => null)) as T | null;
+  if (res.ok && data && typeof data === 'object') {
+    const rec = data as Record<string, unknown>;
+    if (typeof rec.token === 'string') setStored('vs_admin_token', rec.token);
+    if (typeof rec.csrfToken === 'string') setStored('vs_admin_csrf', rec.csrfToken);
+  }
   const errMsg =
     data && typeof data === 'object' && 'error' in data
       ? String((data as Record<string, unknown>).error)
@@ -58,7 +94,11 @@ export async function adminFetch<T = Record<string, unknown>>(
 export async function adminDownloadBlob(path: string, filename: string): Promise<boolean> {
   const api = getApiV1();
   if (!api) return false;
-  const res = await fetch(`${api}${path}`, { credentials: 'include' });
+  const bearer = getStored('vs_admin_token');
+  const res = await fetch(`${api}${path}`, {
+    credentials: 'include',
+    headers: bearer ? { Authorization: `Bearer ${bearer}` } : {},
+  });
   if (!res.ok) return false;
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
