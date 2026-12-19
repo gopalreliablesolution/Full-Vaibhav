@@ -316,15 +316,16 @@ router.get('/finished-products', async (_req, res, next) => {
 
 router.get('/finished-products/:slug', async (req, res, next) => {
   try {
+    const reqLocale = typeof req.query.locale === 'string' ? req.query.locale.trim().toLowerCase() : '';
     const item = await FinishedProduct.findOne({
       slug: String(req.params.slug).toLowerCase(),
       ...publishedFilter(),
     }).lean();
-    if (!item) {
+    if (!item || (reqLocale && !hasLocaleValue(item.name, reqLocale))) {
       res.status(404).json({ error: 'Finished product not found', code: 'NOT_FOUND' });
       return;
     }
-    res.json({ finishedProduct: item });
+    res.json({ finishedProduct: item, item });
   } catch (err) {
     next(err);
   }
@@ -344,17 +345,18 @@ router.get('/applications', async (req, res, next) => {
 
 router.get('/applications/:slug', async (req, res, next) => {
   try {
+    const reqLocale = typeof req.query.locale === 'string' ? req.query.locale.trim().toLowerCase() : '';
     const application = await Application.findOne({
       slug: String(req.params.slug).toLowerCase(),
       ...publishedFilter(),
     })
       .populate('linkedProducts', 'slug name images attributes')
       .lean();
-    if (!application) {
+    if (!application || (reqLocale && !hasLocaleValue(application.name, reqLocale))) {
       res.status(404).json({ error: 'Application not found', code: 'NOT_FOUND' });
       return;
     }
-    res.json({ application });
+    res.json({ application, item: application });
   } catch (err) {
     next(err);
   }
@@ -416,11 +418,11 @@ router.get('/sitemap-data', async (_req, res, next) => {
   try {
     const [pages, categories, products, finishedProducts, applications, languages] =
       await Promise.all([
-        Page.find(publishedFilter()).select('slug updatedAt seo').lean(),
-        Category.find(publishedFilter()).select('slug updatedAt seo').lean(),
-        Product.find(publishedFilter()).select('slug updatedAt categories seo').populate('categories', 'slug').lean(),
-        FinishedProduct.find(publishedFilter()).select('slug updatedAt seo').lean(),
-        Application.find(publishedFilter()).select('slug kind updatedAt seo').lean(),
+        Page.find(publishedFilter()).select('slug title updatedAt seo').lean(),
+        Category.find(publishedFilter()).select('slug name updatedAt seo').lean(),
+        Product.find(publishedFilter()).select('slug name updatedAt categories seo').populate('categories', 'slug').lean(),
+        FinishedProduct.find(publishedFilter()).select('slug name updatedAt seo').lean(),
+        Application.find(publishedFilter()).select('slug name kind updatedAt seo').lean(),
         Language.find({ enabled: true }).select('code isDefault').lean(),
       ]);
     res.json({ pages, categories, products, finishedProducts, applications, languages });
