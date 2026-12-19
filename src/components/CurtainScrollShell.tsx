@@ -142,10 +142,15 @@ export function CurtainScrollShell({
       return el.scrollTop <= 10;
     };
 
+    const mq = window.matchMedia('(min-width: 1024px)');
+    if (!mq.matches) {
+      return;
+    }
+
     for (let i = 1; i < totalSlides; i++) {
       const el = slideRefs.current[i];
       if (el) {
-        el.classList.remove('translate-y-full');
+        el.classList.remove('lg:translate-y-full');
         gsap.set(el, { yPercent: 100 });
       }
     }
@@ -254,8 +259,8 @@ export function CurtainScrollShell({
   }, [goToSlide, totalSlides]);
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-black">
-      <div className="absolute inset-0 z-0">{slides[0]}</div>
+    <div className="relative w-full overflow-x-hidden bg-white lg:h-dvh lg:overflow-hidden lg:bg-black">
+      <div className="relative z-0 lg:absolute lg:inset-0">{slides[0]}</div>
 
       {slides.slice(1).map((slide, idx) => {
         const slideIndex = idx + 1;
@@ -266,7 +271,7 @@ export function CurtainScrollShell({
               slideRefs.current[slideIndex] = el;
             }}
             style={{ zIndex: slideIndex * 10 }}
-            className="absolute inset-0 translate-y-full overflow-y-auto overscroll-contain bg-white shadow-[0_-18px_45px_rgba(0,0,0,0.25)]"
+            className="relative w-full bg-white lg:absolute lg:inset-0 lg:translate-y-full lg:overflow-y-auto lg:overscroll-contain lg:shadow-[0_-18px_45px_rgba(0,0,0,0.25)]"
           >
             {slide}
           </div>

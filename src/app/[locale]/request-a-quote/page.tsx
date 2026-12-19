@@ -66,7 +66,7 @@ export default async function RequestAQuotePage({
             <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 text-xs text-[#475569]">
               <p className="font-semibold text-[#0F172A]">{t.directTitle}</p>
               <p className="mt-2">{COMPANY_INFO.address}</p>
-              <p className="mt-2 tabular-nums">WhatsApp / Tel: {COMPANY_INFO.mobile}</p>
+              <p className="mt-2 tabular-nums" style={{ fontSize: 'large' }}>WhatsApp / Tel: {COMPANY_INFO.mobile}</p>
               <p className="mt-1">Email: {COMPANY_INFO.emailSales}</p>
             </div>
           </div>

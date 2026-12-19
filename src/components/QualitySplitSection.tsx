@@ -15,7 +15,7 @@ export function QualitySplitSection() {
   return (
     <section
       id="about"
-      className="grid min-h-dvh w-full grid-cols-1 bg-[#FAF8F5] lg:h-dvh lg:grid-cols-2"
+      className="grid w-full grid-cols-1 bg-[#FAF8F5] lg:h-dvh lg:min-h-dvh lg:grid-cols-2"
     >
       {/* Left 50%: Fabric Photo rotated 180° so yellow/orange sits at opposite corner */}
       <div className="relative min-h-[340px] w-full overflow-hidden bg-[#F1ECE4] lg:min-h-full">

@@ -7,7 +7,7 @@ import { APPLICATIONS_LIST, COMPANY_INFO } from '@/data/catalogue';
 import { Locale, UI_STRINGS } from '@/lib/i18n';
 
 const inputClass =
-  'mt-1.5 w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#0072BC] focus:outline-none focus:ring-2 focus:ring-[#0072BC]/20';
+  'w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#0072BC] focus:outline-none focus:ring-2 focus:ring-[#0072BC]/20 sm:px-4 sm:py-3';
 
 export function B2BEnquiryForm({
   locale,
@@ -77,7 +77,7 @@ export function B2BEnquiryForm({
 
       <div>
         <h2 className="text-lg font-semibold text-[#0F172A]">{t.sec1}</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid gap-4 grid-cols-1 sm:grid-cols-2">
           <div>
             <label className="block text-sm font-medium text-[#0F172A]">{t.company}</label>
             <input name="companyName" required className={inputClass} />
@@ -124,7 +124,7 @@ export function B2BEnquiryForm({
 
       <div>
         <h2 className="text-lg font-semibold text-[#0F172A]">{t.sec2}</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid gap-4 grid-cols-1 sm:grid-cols-2">
           <div>
             <label className="block text-sm font-medium text-[#0F172A]">
               {t.quality}
@@ -218,7 +218,7 @@ export function B2BEnquiryForm({
         <button
           type="submit"
           disabled={submitting}
-          className="shrink-0 rounded-lg bg-[#0072BC] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#005B96] disabled:opacity-60"
+          className="shrink-0 rounded-lg bg-[#0072BC] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#005B96] sm:px-8 sm:py-4 disabled:opacity-60"
         >
           {submitting ? t.submitting : t.submit}
         </button>

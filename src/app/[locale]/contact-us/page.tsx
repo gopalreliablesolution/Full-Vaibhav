@@ -49,7 +49,11 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
               <div>
                 <p className="font-semibold text-[#0F172A]">{t.phoneLabel}</p>
                 <p className="mt-1 tabular-nums">
-                  <a href="tel:+918000123187" className="hover:text-[#0072BC]">
+                  <a
+                    href="tel:+918000123187"
+                    className="hover:text-[#0072BC] font-medium"
+                    style={{ fontSize: 'large' }}
+                  >
                     {COMPANY_INFO.mobile}
                   </a>
                 </p>

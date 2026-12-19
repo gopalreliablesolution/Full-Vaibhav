@@ -14,7 +14,7 @@ export function FaqSection() {
   return (
     <section
       id="faq"
-      className="flex min-h-dvh w-full flex-col justify-center bg-[#FAF8F5] pb-10 pt-28 lg:h-dvh lg:pb-10 lg:pt-32"
+      className="flex w-full flex-col justify-center bg-[#FAF8F5] py-12 lg:h-dvh lg:min-h-dvh lg:justify-start lg:pb-10 lg:pt-32"
     >
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12">
         <div className="grid items-center gap-12 lg:grid-cols-12">

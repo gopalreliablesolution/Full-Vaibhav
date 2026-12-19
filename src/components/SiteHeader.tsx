@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FABRIC_CATEGORIES, FINISHED_PRODUCTS } from '@/data/catalogue';
 import { localizeCategory, localizeFinished } from '@/lib/catalogue-i18n';
 import { DEFAULT_LOCALE, LOCALE_LABELS, Locale, SUPPORTED_LOCALES, UI_STRINGS } from '@/lib/i18n';
@@ -11,6 +11,8 @@ import { DEFAULT_LOCALE, LOCALE_LABELS, Locale, SUPPORTED_LOCALES, UI_STRINGS } 
 export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [megaMenu, setMegaMenu] = useState<'fabrics' | 'finished' | null>(null);
+  const [mobileSub, setMobileSub] = useState<'fabrics' | 'finished' | null>(null);
+  const hoverOpenedAtRef = useRef(0);
   const pathname = usePathname();
   const t = UI_STRINGS[locale].nav;
 
@@ -55,31 +57,63 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
         </Link>
 
         <nav className="hidden items-center gap-6 lg:flex" aria-label="Primary">
-          {navLinks.map((item) => (
-            <div
-              key={item.href}
-              onMouseEnter={() => {
-                if (item.key === 'fabrics' || item.key === 'finished') setMegaMenu(item.key);
-                else setMegaMenu(null);
-              }}
-            >
-              <Link
-                href={item.href}
-                className={`whitespace-nowrap text-base font-medium transition-colors ${
-                  isActive(item.href, item.key)
-                    ? 'text-[#0072BC]'
-                    : 'text-[#334155] hover:text-[#0F172A]'
-                }`}
+          {navLinks.map((item) => {
+            const subKey =
+              item.key === 'fabrics' || item.key === 'finished' ? item.key : null;
+            return (
+              <div
+                key={item.href}
+                onMouseEnter={() => {
+                  if (subKey) {
+                    hoverOpenedAtRef.current = Date.now();
+                    setMegaMenu(subKey);
+                  } else {
+                    setMegaMenu(null);
+                  }
+                }}
               >
-                {item.label}
-              </Link>
-            </div>
-          ))}
+                {subKey ? (
+                  <button
+                    type="button"
+                    aria-expanded={megaMenu === subKey}
+                    onClick={() => {
+                      if (Date.now() - hoverOpenedAtRef.current < 400) {
+                        setMegaMenu(subKey);
+                        return;
+                      }
+                      setMegaMenu((prev) => (prev === subKey ? null : subKey));
+                    }}
+                    className={`inline-flex items-center gap-1 whitespace-nowrap text-base font-medium transition-colors ${
+                      isActive(item.href, item.key) || megaMenu === subKey
+                        ? 'text-[#0072BC]'
+                        : 'text-[#334155] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    <svg viewBox="0 0 20 20" fill="currentColor" className={`h-4 w-4 transition-transform ${megaMenu === subKey ? 'rotate-180' : ''}`} aria-hidden="true">
+                      <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+                ) : (
+                  <Link
+                    href={item.href}
+                    className={`whitespace-nowrap text-base font-medium transition-colors ${
+                      isActive(item.href, item.key)
+                        ? 'text-[#0072BC]'
+                        : 'text-[#334155] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                )}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="flex items-center gap-2.5">
           <div
-            className="hidden items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-1 text-[11px] xl:flex"
+            className="hidden items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-1 text-[11px] lg:flex"
             aria-label="Language selector"
           >
             {SUPPORTED_LOCALES.map((loc) => (
@@ -87,11 +121,10 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
                 key={loc}
                 href={switchLocalePath(loc)}
                 title={LOCALE_LABELS[loc]}
-                className={`rounded px-1.5 py-0.5 uppercase transition ${
-                  loc === locale
+                className={`rounded px-1.5 py-0.5 uppercase transition ${loc === locale
                     ? 'bg-[#0B2A4A] font-semibold text-white'
                     : 'text-[#475569] hover:text-[#0F172A]'
-                }`}
+                  }`}
               >
                 {loc}
               </Link>
@@ -126,14 +159,14 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
             {FABRIC_CATEGORIES.map((rawCat) => {
               const cat = localizeCategory(rawCat, locale);
               return (
-              <Link
-                key={cat.slug}
-                href={`/${locale}/fabrics/${cat.slug}`}
-                onClick={() => setMegaMenu(null)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
-              >
-                {cat.name}
-              </Link>
+                <Link
+                  key={cat.slug}
+                  href={`/${locale}/fabrics/${cat.slug}`}
+                  onClick={() => setMegaMenu(null)}
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
+                >
+                  {cat.name}
+                </Link>
               );
             })}
           </div>
@@ -161,14 +194,14 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
             {FINISHED_PRODUCTS.map((rawItem) => {
               const item = localizeFinished(rawItem, locale);
               return (
-              <Link
-                key={item.slug}
-                href={`/${locale}/finished-textile-products/${item.slug}`}
-                onClick={() => setMegaMenu(null)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
-              >
-                {item.name}
-              </Link>
+                <Link
+                  key={item.slug}
+                  href={`/${locale}/finished-textile-products/${item.slug}`}
+                  onClick={() => setMegaMenu(null)}
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
+                >
+                  {item.name}
+                </Link>
               );
             })}
           </div>
@@ -192,73 +225,150 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
 
       {/* Mobile Drawer */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setDrawerOpen(false)} />
-          <aside className="fixed inset-y-0 end-0 flex w-72 max-w-[85vw] flex-col justify-between bg-white p-6 shadow-xl">
-            <div>
-              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
-                <Image
-                  src="/images/vaibhav-logo.svg"
-                  alt="Vaibhav Silks"
-                  width={115}
-                  height={46}
-                  className="h-10 w-auto"
-                />
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(false)}
-                  aria-label="Close navigation menu"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#0F172A]"
-                >
-                  ✕
-                </button>
+          <div className="fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true">
+            <div className="fixed inset-0 bg-black/50" onClick={() => setDrawerOpen(false)} />
+            <aside className="fixed inset-y-0 end-0 flex w-72 max-w-[85vw] flex-col justify-between bg-white p-6 shadow-xl">
+              <div>
+                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
+                  <Image
+                    src="/images/vaibhav-logo.svg"
+                    alt="Vaibhav Silks"
+                    width={115}
+                    height={46}
+                    className="h-10 w-auto"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(false)}
+                    aria-label="Close navigation menu"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#0F172A]"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <nav className="mt-6 flex max-h-[60vh] flex-col gap-1.5 overflow-y-auto" aria-label="Mobile Primary">
+                  {navLinks.map((item) => {
+                    const subKey =
+                      item.key === 'fabrics' || item.key === 'finished' ? item.key : null;
+                    if (!subKey) {
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setDrawerOpen(false)}
+                          className={`rounded-lg px-3 py-2 text-sm font-medium ${
+                            isActive(item.href, item.key)
+                              ? 'bg-[#F8FAFC] text-[#0072BC]'
+                              : 'text-[#0F172A] hover:bg-[#F8FAFC]'
+                          }`}
+                        >
+                          {item.label}
+                        </Link>
+                      );
+                    }
+                    const openSub = mobileSub === subKey;
+                    return (
+                      <div key={item.href} className="rounded-lg">
+                        <button
+                          type="button"
+                          aria-expanded={openSub}
+                          onClick={() => setMobileSub((p) => (p === subKey ? null : subKey))}
+                          className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium ${
+                            isActive(item.href, item.key) || openSub
+                              ? 'bg-[#F8FAFC] text-[#0072BC]'
+                              : 'text-[#0F172A] hover:bg-[#F8FAFC]'
+                          }`}
+                        >
+                          <span>{item.label}</span>
+                          <svg viewBox="0 0 20 20" fill="currentColor" className={`h-4 w-4 transition-transform ${openSub ? 'rotate-180' : ''}`} aria-hidden="true">
+                            <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+                          </svg>
+                        </button>
+                        {openSub && (
+                          <div className="ms-3 mt-1 flex flex-col gap-1 border-s border-[#E2E8F0] ps-3">
+                            <Link
+                              href={item.href}
+                              onClick={() => setDrawerOpen(false)}
+                              className="rounded px-2 py-1.5 text-xs font-semibold text-[#0072BC] hover:bg-[#F8FAFC]"
+                            >
+                              {subKey === 'fabrics'
+                                ? locale === 'fr'
+                                  ? 'Voir toutes les catégories →'
+                                  : locale === 'ar'
+                                    ? 'عرض جميع الفئات ←'
+                                    : locale === 'es'
+                                      ? 'Ver todas las categorías →'
+                                      : 'View all categories →'
+                                : locale === 'fr'
+                                  ? 'Voir tous les produits finis →'
+                                  : locale === 'ar'
+                                    ? 'عرض جميع المنتجات الجاهزة ←'
+                                    : locale === 'es'
+                                      ? 'Ver todos los productos terminados →'
+                                      : 'View all finished products →'}
+                            </Link>
+                            {subKey === 'fabrics'
+                              ? FABRIC_CATEGORIES.map((rawCat) => {
+                                  const cat = localizeCategory(rawCat, locale);
+                                  return (
+                                    <Link
+                                      key={cat.slug}
+                                      href={`/${locale}/fabrics/${cat.slug}`}
+                                      onClick={() => setDrawerOpen(false)}
+                                      className="rounded px-2 py-1 text-xs text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
+                                    >
+                                      {cat.name}
+                                    </Link>
+                                  );
+                                })
+                              : FINISHED_PRODUCTS.map((rawItem) => {
+                                  const fi = localizeFinished(rawItem, locale);
+                                  return (
+                                    <Link
+                                      key={fi.slug}
+                                      href={`/${locale}/finished-textile-products/${fi.slug}`}
+                                      onClick={() => setDrawerOpen(false)}
+                                      className="rounded px-2 py-1 text-xs text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
+                                    >
+                                      {fi.name}
+                                    </Link>
+                                  );
+                                })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </nav>
+
+                <div className="mt-4 flex gap-2 border-t border-[#E2E8F0] pt-4">
+                  {SUPPORTED_LOCALES.map((loc) => (
+                    <Link
+                      key={loc}
+                      href={switchLocalePath(loc)}
+                      onClick={() => setDrawerOpen(false)}
+                      className={`rounded border px-2.5 py-1 text-xs uppercase ${loc === locale
+                          ? 'border-[#0B2A4A] bg-[#0B2A4A] text-white'
+                          : 'border-[#E2E8F0] text-[#475569]'
+                        }`}
+                    >
+                      {loc}
+                    </Link>
+                  ))}
+                </div>
               </div>
 
-              <nav className="mt-6 flex flex-col gap-2" aria-label="Mobile Primary">
-                {navLinks.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setDrawerOpen(false)}
-                    className={`rounded-lg px-3 py-2 text-sm font-medium ${
-                      isActive(item.href, item.key)
-                        ? 'bg-[#F8FAFC] text-[#0072BC]'
-                        : 'text-[#0F172A] hover:bg-[#F8FAFC]'
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </nav>
-
-              <div className="mt-4 flex gap-2 border-t border-[#E2E8F0] pt-4">
-                {SUPPORTED_LOCALES.map((loc) => (
-                  <Link
-                    key={loc}
-                    href={switchLocalePath(loc)}
-                    onClick={() => setDrawerOpen(false)}
-                    className={`rounded border px-2.5 py-1 text-xs uppercase ${
-                      loc === locale
-                        ? 'border-[#0B2A4A] bg-[#0B2A4A] text-white'
-                        : 'border-[#E2E8F0] text-[#475569]'
-                    }`}
-                  >
-                    {loc}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            <Link
-              href={`/${locale}/request-a-quote`}
-              onClick={() => setDrawerOpen(false)}
-              className="w-full rounded-lg bg-[#0072BC] px-4 py-3 text-center text-sm font-semibold text-white"
-            >
-              {t.getQuote}
-            </Link>
-          </aside>
-        </div>
+              <Link
+                href={`/${locale}/request-a-quote`}
+                onClick={() => setDrawerOpen(false)}
+                className="w-full rounded-lg bg-[#0072BC] px-4 py-3 text-center text-sm font-semibold text-white"
+              >
+                {t.getQuote}
+              </Link>
+            </aside>
+          </div>
       )}
-    </div>
-  );
+        </div>
+      );
 }
