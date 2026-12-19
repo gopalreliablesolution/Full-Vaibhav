@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { pickLoc, tr } from '@/lib/cms';
+import { pickLoc, resolveMediaUrl, settingStr, tr } from '@/lib/cms';
 import { DEFAULT_LOCALE, LOCALE_LABELS, Locale, SUPPORTED_LOCALES } from '@/lib/i18n';
 import { useCms } from './CmsProvider';
 
@@ -56,22 +56,30 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
+  const logoUrl = resolveMediaUrl(
+    settingStr(bootstrap?.settings, 'brand.logoLight', locale) ||
+      settingStr(bootstrap?.settings, 'brand.logo', locale)
+  );
+  const siteName = settingStr(bootstrap?.settings, 'brand.name', locale);
+
   return (
     <div
       className="relative z-40 mx-auto w-full max-w-[1200px] px-4 pt-5 sm:px-6 lg:px-8"
       onMouseLeave={() => setMegaMenu(null)}
     >
       <header className="flex items-center justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-white px-5 py-2.5 shadow-sm">
-        <Link href={`/${locale}`} aria-label="Vaibhav Silks" className="shrink-0">
-          <Image
-            src="/images/vaibhav-logo.svg"
-            alt="Vaibhav Silks"
-            width={145}
-            height={58}
-            priority
-            className="h-12 w-auto sm:h-14"
-          />
-        </Link>
+        {(logoUrl || siteName) ? (
+          <Link href={`/${locale}`} aria-label={siteName || 'Home'} className="shrink-0">
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoUrl} alt={siteName} className="h-12 w-auto sm:h-14" />
+            ) : (
+              <span className="text-lg font-bold text-[#0F172A]">{siteName}</span>
+            )}
+          </Link>
+        ) : (
+          <span />
+        )}
 
         <nav className="hidden items-center gap-6 lg:flex" aria-label="Primary">
           {navLinks.map((item) => {

@@ -4,18 +4,20 @@ import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
 import { APPLICATIONS_LIST, REGIONAL_MARKETS } from '@/data/catalogue';
 import { localizeApplication } from '@/lib/catalogue-i18n';
-import { fetchBootstrap, pickLoc } from '@/lib/cms';
+import { fetchBootstrap, pickLoc, resolveMediaUrl, stripHtml } from '@/lib/cms';
 import { Locale } from '@/lib/i18n';
 import { PAGE_STRINGS } from '@/lib/page-i18n';
 import { buildMetadata } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  await connection();
   const { locale } = await params;
+  const loc = locale as Locale;
+  const t = PAGE_STRINGS[loc]?.applications;
   return buildMetadata({
-    title: 'Fabric Applications & Regional Markets | Vaibhav Silks',
-    description:
-      'Explore 11 woven fabric applications and 5 regional garment markets across North Africa, the Gulf, West Africa, and East Africa.',
-    locale: locale as Locale,
+    title: t?.h1 || '',
+    description: t?.intro || '',
+    locale: loc,
     path: '/applications',
   });
 }
@@ -33,13 +35,16 @@ export default async function ApplicationsHub({
   const liveApps = (bootstrap?.applications || []).filter((a) => a.kind !== 'region');
   const appItems =
     liveApps.length > 0
-      ? liveApps.map((a) => ({
-          slug: a.slug,
-          name: pickLoc(a.name, loc, 'en') || a.slug,
-          examples: '',
-          summary: (pickLoc(a.intro, loc, 'en') || '').replace(/<[^>]+>/g, ' ').trim(),
-        }))
-      : APPLICATIONS_LIST.map((raw) => localizeApplication(raw, loc));
+      ? liveApps
+          .map((a) => ({
+            slug: a.slug,
+            name: pickLoc(a.name, loc),
+            examples: '',
+            summary: stripHtml(pickLoc(a.intro, loc)),
+            image: resolveMediaUrl(a.heroImage),
+          }))
+          .filter((a) => a.name)
+      : APPLICATIONS_LIST.map((raw) => ({ ...localizeApplication(raw, loc), image: '' }));
 
   return (
     <div className="min-h-screen bg-white">
@@ -60,9 +65,15 @@ export default async function ApplicationsHub({
             <Link
               key={app.slug}
               href={`/${locale}/applications/${app.slug}`}
-              className="group rounded-2xl border border-[#E2E8F0] bg-white p-6 transition hover:border-[#0072BC] hover:shadow-sm"
+              className="group overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-6 transition hover:border-[var(--vs-primary,#0072BC)] hover:shadow-sm"
             >
-              <h3 className="text-lg font-semibold text-[#0F172A] group-hover:text-[#0072BC]">
+              {app.image && (
+                <div className="mb-4 aspect-[16/9] overflow-hidden rounded-xl bg-[#F8FAFC]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={app.image} alt={app.name} className="h-full w-full object-cover" />
+                </div>
+              )}
+              <h3 className="text-lg font-semibold text-[#0F172A] group-hover:text-[var(--vs-primary,#0072BC)]">
                 {app.name}
               </h3>
               {app.examples && <p className="mt-1.5 text-xs font-medium text-[#0072BC]">{app.examples}</p>}

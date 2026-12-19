@@ -5,18 +5,20 @@ import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
 import { FINISHED_PRODUCTS } from '@/data/catalogue';
 import { localizeFinished } from '@/lib/catalogue-i18n';
-import { fetchBootstrap, pickLoc } from '@/lib/cms';
+import { fetchBootstrap, pickLoc, resolveMediaUrl, stripHtml } from '@/lib/cms';
 import { Locale } from '@/lib/i18n';
 import { PAGE_STRINGS } from '@/lib/page-i18n';
 import { buildMetadata } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  await connection();
   const { locale } = await params;
+  const loc = locale as Locale;
+  const t = PAGE_STRINGS[loc]?.finished;
   return buildMetadata({
-    title: 'Finished Textile Products | Scarves, Hijabs, Dupattas & Uniform Sarees',
-    description:
-      'Vaibhav Silks supplies scarves, hijabs, Shaylas, stoles, dupattas, uniform sarees and uniform dupattas for wholesale and export.',
-    locale: locale as Locale,
+    title: t?.h1 || '',
+    description: t?.intro || '',
+    locale: loc,
     path: '/finished-textile-products',
   });
 }
@@ -34,12 +36,15 @@ export default async function FinishedProductsHub({
   const liveFinished = bootstrap?.finishedProducts || [];
   const items =
     liveFinished.length > 0
-      ? liveFinished.map((f) => ({
-          slug: f.slug,
-          name: pickLoc(f.name, loc, 'en') || f.slug,
-          intro: (pickLoc(f.intro, loc, 'en') || '').replace(/<[^>]+>/g, ' ').trim(),
-        }))
-      : FINISHED_PRODUCTS.map((raw) => localizeFinished(raw, loc));
+      ? liveFinished
+          .map((f) => ({
+            slug: f.slug,
+            name: pickLoc(f.name, loc),
+            intro: stripHtml(pickLoc(f.intro, loc)),
+            image: f.images?.[0]?.url ? resolveMediaUrl(f.images[0].url) : '',
+          }))
+          .filter((f) => f.name)
+      : FINISHED_PRODUCTS.map((raw) => ({ ...localizeFinished(raw, loc), image: '' }));
 
   return (
     <div className="min-h-screen bg-white">
@@ -83,13 +88,19 @@ export default async function FinishedProductsHub({
             <Link
               key={item.slug}
               href={`/${locale}/finished-textile-products/${item.slug}`}
-              className="group rounded-2xl border border-[#E2E8F0] bg-white p-6 transition hover:border-[#0072BC] hover:shadow-md"
+              className="group overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-6 transition hover:border-[var(--vs-primary,#0072BC)] hover:shadow-md"
             >
-              <h2 className="text-xl font-semibold text-[#0F172A] group-hover:text-[#0072BC]">
+              {item.image && (
+                <div className="mb-4 aspect-[16/9] overflow-hidden rounded-xl bg-[#F8FAFC]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                </div>
+              )}
+              <h2 className="text-xl font-semibold text-[#0F172A] group-hover:text-[var(--vs-primary,#0072BC)]">
                 {item.name}
               </h2>
-              <p className="mt-2 text-sm text-[#475569]">{item.intro}</p>
-              <p className="mt-4 text-xs font-semibold text-[#0072BC]">{t.viewSpecs}</p>
+              {item.intro && <p className="mt-2 text-sm text-[#475569]">{item.intro}</p>}
+              <p className="mt-4 text-xs font-semibold text-[var(--vs-primary,#0072BC)]">{t.viewSpecs}</p>
             </Link>
           ))}
         </div>

@@ -10,12 +10,14 @@ import { PAGE_STRINGS } from '@/lib/page-i18n';
 import { buildMetadata } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  await connection();
   const { locale } = await params;
+  const loc = locale as Locale;
+  const t = PAGE_STRINGS[loc]?.fabrics;
   return buildMetadata({
-    title: 'Woven Fabric Categories | Vaibhav Silks',
-    description:
-      'Explore all woven fabric categories from Vaibhav Silks, Surat: Chiffon, Crepe, Satin, Georgette, Voile, Jacquard, Viscose, Nylon, Dobby, Slub, Microfiber & Uniform Fabrics.',
-    locale: locale as Locale,
+    title: t?.h1 || '',
+    description: t?.intro || '',
+    locale: loc,
     path: '/fabrics',
   });
 }

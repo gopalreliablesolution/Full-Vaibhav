@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import { Locale, SUPPORTED_LOCALES } from './i18n';
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://vaibhav-silks.vercel.app').replace(/\/$/, '');
+const ENV_SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
+const SITE_URL =
+  ENV_SITE_URL && !ENV_SITE_URL.includes('full-vaibhav.vercel.app')
+    ? ENV_SITE_URL
+    : 'https://vaibhav-silks.vercel.app';
 
 export function buildMetadata(params: {
   title?: string;

@@ -4,7 +4,7 @@ import { connection } from 'next/server';
 import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
 import { REGIONAL_MARKETS } from '@/data/catalogue';
-import { CmsApplication, fetchBootstrap, fetchPublic, pickLoc, sanitizeHtml, settingStr, stripHtml } from '@/lib/cms';
+import { CmsApplication, fetchBootstrap, fetchPublic, pickLoc, resolveMediaUrl, sanitizeHtml, settingStr, stripHtml } from '@/lib/cms';
 import { Locale } from '@/lib/i18n';
 import { buildMetadata } from '@/lib/seo';
 
@@ -56,6 +56,7 @@ export default async function ApplicationOrRegionDetail({
   if (!title) notFound();
 
   const reg = REGIONAL_MARKETS.find((r) => r.slug === slug);
+  const heroImage = resolveMediaUrl(apiItem.heroImage);
   const introHtml = sanitizeHtml(pickLoc(apiItem.intro, loc));
   const criteriaHtml = sanitizeHtml(pickLoc(apiItem.criteria, loc));
   const isRegion = apiItem.kind === 'region';
@@ -85,6 +86,12 @@ export default async function ApplicationOrRegionDetail({
             {isRegion ? 'Regional Market Guide' : 'Fabric Application'}
           </span>
           <h1 className="mt-2 text-4xl font-bold tracking-[-0.02em] text-[#0F172A]">{title}</h1>
+          {heroImage && (
+            <div className="mt-6 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={heroImage} alt={title} className="max-h-[420px] w-full object-cover" />
+            </div>
+          )}
           {introHtml && (
             <div
               className="prose mt-4 max-w-none text-base leading-relaxed text-[#475569]"

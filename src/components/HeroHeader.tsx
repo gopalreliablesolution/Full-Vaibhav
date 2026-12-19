@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { pickLoc, tr } from '@/lib/cms';
+import { pickLoc, resolveMediaUrl, settingStr, tr } from '@/lib/cms';
 import { DEFAULT_LOCALE, LOCALE_LABELS, Locale, SUPPORTED_LOCALES } from '@/lib/i18n';
 import { useCms } from './CmsProvider';
 
@@ -51,6 +51,12 @@ export function HeroHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
     { href: `/${locale}/contact-us`, label: t.contact, key: 'contact' as const },
   ];
 
+  const logoUrl = resolveMediaUrl(
+    settingStr(bootstrap?.settings, 'brand.logoLight', locale) ||
+      settingStr(bootstrap?.settings, 'brand.logo', locale)
+  );
+  const siteName = settingStr(bootstrap?.settings, 'brand.name', locale);
+
   return (
     <>
       <div
@@ -58,16 +64,18 @@ export function HeroHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
         onMouseLeave={() => setMegaMenu(null)}
       >
         <header className="pointer-events-auto flex items-center justify-between gap-4 rounded-xl border border-[#E2E8F0]/80 bg-white/95 px-5 py-2.5 shadow-md backdrop-blur">
-          <Link href={`/${locale}`} aria-label="Vaibhav Silks" className="shrink-0">
-            <Image
-              src="/images/vaibhav-logo.svg"
-              alt="Vaibhav Silks"
-              width={145}
-              height={58}
-              priority
-              className="h-12 w-auto sm:h-14"
-            />
-          </Link>
+          {(logoUrl || siteName) ? (
+            <Link href={`/${locale}`} aria-label={siteName || 'Home'} className="shrink-0">
+              {logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoUrl} alt={siteName} className="h-12 w-auto sm:h-14" />
+              ) : (
+                <span className="text-lg font-bold text-[#0F172A]">{siteName}</span>
+              )}
+            </Link>
+          ) : (
+            <span />
+          )}
 
           <nav className="hidden items-center gap-6 lg:flex" aria-label="Primary">
             {navLinks.map((item, idx) => {
