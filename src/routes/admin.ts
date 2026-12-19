@@ -82,7 +82,7 @@ router.use(
     model: Category,
     schema: categorySchema,
     defaultSort: 'order',
-    searchFields: ['slug', 'name.en'],
+    searchFields: ['slug', 'name.en', 'name.fr', 'name.ar', 'name.es'],
   })
 );
 router.use(
@@ -92,7 +92,7 @@ router.use(
     model: Product,
     schema: productSchema,
     defaultSort: 'order',
-    searchFields: ['slug', 'sku', 'attributeTokens'],
+    searchFields: ['slug', 'sku', 'attributeTokens', 'name.en', 'name.fr', 'name.ar', 'name.es'],
     beforeWrite: (data) => ({
       ...data,
       attributeTokens: computeAttributeTokens((data.attributes as Record<string, unknown>) || {}),
@@ -106,7 +106,7 @@ router.use(
     model: FinishedProduct,
     schema: finishedProductSchema,
     defaultSort: 'order',
-    searchFields: ['slug'],
+    searchFields: ['slug', 'name.en', 'name.fr', 'name.ar', 'name.es'],
   })
 );
 router.use(
@@ -116,7 +116,7 @@ router.use(
     model: Application,
     schema: applicationSchema,
     defaultSort: 'order',
-    searchFields: ['slug', 'kind'],
+    searchFields: ['slug', 'kind', 'name.en', 'name.fr', 'name.ar', 'name.es'],
   })
 );
 router.use(
@@ -136,7 +136,7 @@ router.use(
     model: Page,
     schema: pageSchema,
     defaultSort: 'slug',
-    searchFields: ['slug'],
+    searchFields: ['slug', 'name.en', 'name.fr', 'name.ar', 'name.es'],
   })
 );
 router.use(
@@ -189,7 +189,7 @@ router.use(
     model: FormDefinition,
     schema: formDefinitionSchema,
     defaultSort: 'slug',
-    searchFields: ['slug'],
+    searchFields: ['slug', 'name.en', 'name.fr', 'name.ar', 'name.es'],
   })
 );
 router.use(
@@ -546,6 +546,20 @@ router.post('/submissions/:id/resend-email', can('submissions', 'update'), async
     await dispatchSubmissionEmails(sub);
     await recordAudit(req, 'resend_email', 'submissions', sub.id);
     res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/submissions/:id', can('submissions', 'delete'), async (req: AuthRequest, res, next) => {
+  try {
+    const sub = await FormSubmission.findByIdAndDelete(req.params.id);
+    if (!sub) {
+      res.status(404).json({ error: 'Submission not found', code: 'NOT_FOUND' });
+      return;
+    }
+    await recordAudit(req, 'delete', 'submissions', sub.id);
+    res.json({ deleted: true, id: sub.id });
   } catch (err) {
     next(err);
   }

@@ -21,8 +21,20 @@ function publishedFilter() {
   const now = new Date();
   return {
     status: 'published',
-    $or: [{ scheduledAt: null }, { scheduledAt: { $exists: false } }, { scheduledAt: { $lte: now } }],
+    visible: { $ne: false },
+    $and: [
+      { $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }] },
+      { $or: [{ scheduledAt: null }, { scheduledAt: { $exists: false } }, { scheduledAt: { $lte: now } }] },
+      { $or: [{ publishAt: null }, { publishAt: { $exists: false } }, { publishAt: { $lte: now } }] },
+      { $or: [{ unpublishAt: null }, { unpublishAt: { $exists: false } }, { unpublishAt: { $gt: now } }] },
+    ],
   };
+}
+
+function hasLocaleValue(map: Record<string, string> | undefined, locale: string): boolean {
+  if (!locale) return true;
+  if (!map || typeof map !== 'object') return false;
+  return typeof map[locale] === 'string' && map[locale].trim().length > 0;
 }
 
 function buildPublicSettingsMap(rows: Array<{ key: string; value: unknown; group: string }>) {
@@ -70,11 +82,7 @@ router.get('/bootstrap', async (req, res, next) => {
 
     const translations: Record<string, string> = {};
     for (const row of translationRows) {
-      const val =
-        (locale && row.values?.[locale]) ||
-        (fallbackLocale && row.values?.[fallbackLocale]) ||
-        Object.values(row.values || {})[0] ||
-        '';
+      const val = locale && typeof row.values?.[locale] === 'string' ? row.values[locale].trim() : '';
       if (val) translations[row.fullKey] = val;
     }
 
@@ -107,11 +115,12 @@ router.get('/bootstrap', async (req, res, next) => {
 
 router.get('/pages/:slug', async (req, res, next) => {
   try {
+    const reqLocale = typeof req.query.locale === 'string' ? req.query.locale.trim().toLowerCase() : '';
     const page = await Page.findOne({
       slug: String(req.params.slug).toLowerCase(),
       ...publishedFilter(),
     }).lean();
-    if (!page) {
+    if (!page || (reqLocale && !hasLocaleValue(page.title, reqLocale))) {
       res.status(404).json({ error: 'Page not found', code: 'NOT_FOUND' });
       return;
     }
@@ -201,7 +210,15 @@ router.get('/products', async (req, res, next) => {
     }
     if (q) {
       const rx = new RegExp(escapeRegex(q), 'i');
-      filter.$or = [{ slug: rx }, { sku: rx }, { attributeTokens: rx }];
+      filter.$or = [
+        { slug: rx },
+        { sku: rx },
+        { attributeTokens: rx },
+        { 'name.en': rx },
+        { 'name.fr': rx },
+        { 'name.ar': rx },
+        { 'name.es': rx },
+      ];
     }
 
     // Dynamic attribute filters: ?attr_gsm=60&attr_finish=Solid+Dyed

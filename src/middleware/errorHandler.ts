@@ -40,6 +40,15 @@ export function errorHandler(
     return;
   }
 
+  if (err && typeof err === 'object' && 'code' in err && (err as { code?: number }).code === 11000) {
+    res.status(409).json({
+      error: 'A record with this URL slug or key already exists. Please use a unique value.',
+      code: 'DUPLICATE_KEY',
+      requestId,
+    });
+    return;
+  }
+
   const message = err instanceof Error ? err.message : 'Internal server error';
   logger.error({ err, requestId, path: req.originalUrl }, 'Unhandled request error');
   res.status(500).json({ error: message, code: 'INTERNAL_ERROR', requestId });

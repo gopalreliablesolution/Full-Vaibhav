@@ -117,6 +117,7 @@ router.post('/login', loginLimiter, async (req, res, next) => {
 
     res.json({
       token: accessToken,
+      refreshToken,
       csrfToken,
       user: {
         id: user.id,
@@ -176,7 +177,7 @@ router.post('/refresh', async (req, res, next) => {
     );
 
     const csrfToken = setAuthCookies(res, accessToken, nextRefresh);
-    res.json({ ok: true, token: accessToken, csrfToken });
+    res.json({ ok: true, token: accessToken, refreshToken: nextRefresh, csrfToken });
   } catch (err) {
     next(err);
   }
