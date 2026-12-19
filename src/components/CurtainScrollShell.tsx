@@ -264,14 +264,14 @@ export function CurtainScrollShell({
 
       {slides.slice(1).map((slide, idx) => {
         const slideIndex = idx + 1;
+        const desktopZ = ['lg:z-10', 'lg:z-20', 'lg:z-30', 'lg:z-40', 'lg:z-50', 'lg:z-[60]'][idx] || 'lg:z-[60]';
         return (
           <div
             key={slideIndex}
             ref={(el) => {
               slideRefs.current[slideIndex] = el;
             }}
-            style={{ zIndex: slideIndex * 10 }}
-            className="relative w-full bg-white lg:absolute lg:inset-0 lg:translate-y-full lg:overflow-y-auto lg:overscroll-contain lg:shadow-[0_-18px_45px_rgba(0,0,0,0.25)]"
+            className={`relative w-full bg-white lg:absolute lg:inset-0 lg:translate-y-full lg:overflow-y-auto lg:overscroll-contain lg:shadow-[0_-18px_45px_rgba(0,0,0,0.25)] ${desktopZ}`}
           >
             {slide}
           </div>

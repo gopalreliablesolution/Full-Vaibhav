@@ -17,7 +17,7 @@ export function WhatsAppFloating({ locale }: { locale: Locale }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"
-      className={`fixed bottom-5 z-40 flex items-center gap-2 rounded-full bg-[#16A34A] px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:scale-105 ${
+      className={`fixed bottom-5 z-[70] flex items-center gap-2 rounded-full bg-[#16A34A] px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:scale-105 ${
         rtl ? 'left-5' : 'right-5'
       }`}
     >
