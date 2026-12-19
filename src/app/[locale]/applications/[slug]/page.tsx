@@ -3,8 +3,8 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
-import { APPLICATIONS_LIST, COMPANY_INFO, REGIONAL_MARKETS } from '@/data/catalogue';
-import { CmsApplication, fetchPublic, pickLoc } from '@/lib/cms';
+import { REGIONAL_MARKETS } from '@/data/catalogue';
+import { CmsApplication, fetchBootstrap, fetchPublic, pickLoc, sanitizeHtml, settingStr, stripHtml } from '@/lib/cms';
 import { Locale } from '@/lib/i18n';
 import { buildMetadata } from '@/lib/seo';
 
@@ -15,36 +15,22 @@ export async function generateMetadata({
 }) {
   await connection();
   const { locale, slug } = await params;
-  const apiRes = await fetchPublic<{ item: CmsApplication }>(`/applications/${encodeURIComponent(slug)}`, ['applications'], true);
-  if (apiRes?.item) {
-    const name = pickLoc(apiRes.item.name, locale) || slug;
-    const desc = pickLoc(apiRes.item.intro, locale) || name;
-    return buildMetadata({
-      title: `${name} | Vaibhav Silks`,
-      description: desc,
-      locale: locale as Locale,
-      path: `/applications/${slug}`,
-    });
-  }
-  const reg = REGIONAL_MARKETS.find((r) => r.slug === slug);
-  if (reg) {
-    return buildMetadata({
-      title: reg.title,
-      description: reg.metaDescription,
-      locale: locale as Locale,
-      path: `/applications/${slug}`,
-    });
-  }
-  const app = APPLICATIONS_LIST.find((a) => a.slug === slug);
-  if (app) {
-    return buildMetadata({
-      title: `Fabrics for ${app.name} | Vaibhav Silks`,
-      description: app.summary,
-      locale: locale as Locale,
-      path: `/applications/${slug}`,
-    });
-  }
-  return {};
+  const apiRes = await fetchPublic<{ application?: CmsApplication; item?: CmsApplication }>(
+    `/applications/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`,
+    ['applications'],
+    true
+  );
+  const apiItem = apiRes?.application || apiRes?.item;
+  if (!apiItem) return {};
+  const name = pickLoc(apiItem.name, locale);
+  if (!name) return {};
+  const desc = stripHtml(pickLoc(apiItem.intro, locale));
+  return buildMetadata({
+    title: pickLoc(apiItem.seo?.title, locale) || name,
+    description: pickLoc(apiItem.seo?.description, locale) || desc,
+    locale: locale as Locale,
+    path: `/applications/${slug}`,
+  });
 }
 
 export default async function ApplicationOrRegionDetail({
@@ -55,19 +41,28 @@ export default async function ApplicationOrRegionDetail({
   await connection();
   const { locale, slug } = await params;
   const loc = locale as Locale;
-  const apiRes = await fetchPublic<{ item: CmsApplication }>(`/applications/${encodeURIComponent(slug)}`, ['applications'], true);
-  const apiItem = apiRes?.item;
-  const reg = REGIONAL_MARKETS.find((r) => r.slug === slug);
-  const app = APPLICATIONS_LIST.find((a) => a.slug === slug);
-  if (!apiItem && !reg && !app) notFound();
+  const [apiRes, bootstrap] = await Promise.all([
+    fetchPublic<{ application?: CmsApplication; item?: CmsApplication }>(
+      `/applications/${encodeURIComponent(slug)}?locale=${encodeURIComponent(loc)}`,
+      ['applications'],
+      true
+    ),
+    fetchBootstrap(loc, true),
+  ]);
+  const apiItem = apiRes?.application || apiRes?.item;
+  if (!apiItem) notFound();
 
-  const title = (apiItem && pickLoc(apiItem.name, loc)) || (reg ? reg.h1 : `Fabrics for ${app!.name}`);
-  const summaryText = (apiItem && pickLoc(apiItem.intro, loc)) || (reg ? reg.intro : app!.summary);
-  const examplesText = (apiItem && pickLoc(apiItem.criteria, loc)) || app?.examples || '';
-  const isRegion = apiItem ? apiItem.kind === 'region' : Boolean(reg);
-  const whatsappHref = `https://wa.me/${COMPANY_INFO.whatsappDigits}?text=${encodeURIComponent(
-    `Hello Vaibhav Silks, I would like to enquire about ${title}.`
-  )}`;
+  const title = pickLoc(apiItem.name, loc);
+  if (!title) notFound();
+
+  const reg = REGIONAL_MARKETS.find((r) => r.slug === slug);
+  const introHtml = sanitizeHtml(pickLoc(apiItem.intro, loc));
+  const criteriaHtml = sanitizeHtml(pickLoc(apiItem.criteria, loc));
+  const isRegion = apiItem.kind === 'region';
+  const whatsappDigits = settingStr(bootstrap?.settings, 'contact.whatsapp', loc).replace(/[^0-9]/g, '');
+  const whatsappHref = whatsappDigits
+    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(title)}`
+    : '';
 
   return (
     <div className="min-h-screen bg-white">
@@ -86,13 +81,16 @@ export default async function ApplicationOrRegionDetail({
         </nav>
 
         <div className="mt-8 max-w-3xl">
-          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0072BC]">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--vs-primary,#0072BC)]">
             {isRegion ? 'Regional Market Guide' : 'Fabric Application'}
           </span>
           <h1 className="mt-2 text-4xl font-bold tracking-[-0.02em] text-[#0F172A]">{title}</h1>
-          <p className="mt-4 text-base leading-relaxed text-[#475569]">
-            {summaryText}
-          </p>
+          {introHtml && (
+            <div
+              className="prose mt-4 max-w-none text-base leading-relaxed text-[#475569]"
+              dangerouslySetInnerHTML={{ __html: introHtml }}
+            />
+          )}
 
           {reg && (
             <div className="mt-8 space-y-4">
@@ -108,30 +106,32 @@ export default async function ApplicationOrRegionDetail({
             </div>
           )}
 
-          {examplesText && (
+          {criteriaHtml && (
             <div className="mt-6 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#0072BC]">
-                Typical End Uses
-              </p>
-              <p className="mt-1 text-sm text-[#0F172A]">{examplesText}</p>
+              <div
+                className="prose max-w-none text-sm text-[#0F172A]"
+                dangerouslySetInnerHTML={{ __html: criteriaHtml }}
+              />
             </div>
           )}
 
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href={`/${locale}/request-a-quote?product=${encodeURIComponent(title)}`}
-              className="rounded-lg bg-[#0072BC] px-6 py-3 text-sm font-semibold text-white hover:bg-[#005B96]"
+              className="rounded-lg bg-[var(--vs-primary,#0072BC)] px-6 py-3 text-sm font-semibold text-white hover:opacity-90"
             >
               Send Bulk Enquiry
             </Link>
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-lg bg-[#25D366] px-6 py-3 text-sm font-semibold text-white hover:opacity-90"
-            >
-              WhatsApp Enquiry
-            </a>
+            {whatsappHref && (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg bg-[var(--vs-whatsapp,#25D366)] px-6 py-3 text-sm font-semibold text-white hover:opacity-90"
+              >
+                WhatsApp Enquiry
+              </a>
+            )}
           </div>
         </div>
       </main>

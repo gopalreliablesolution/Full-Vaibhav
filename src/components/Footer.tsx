@@ -14,16 +14,16 @@ export function Footer() {
   const s = bootstrap?.settings;
   const t = bootstrap?.translations;
 
-  const siteName = settingStr(s, 'brand.name');
-  const logoRaw = settingStr(s, 'brand.logoLight') || settingStr(s, 'brand.logo');
+  const siteName = settingStr(s, 'brand.name', locale);
+  const logoRaw = settingStr(s, 'brand.logoLight', locale) || settingStr(s, 'brand.logo', locale);
   const logoUrl = resolveMediaUrl(logoRaw);
-  const statement = settingStr(s, 'brand.tagline') || tr(t, 'footer.statement');
+  const statement = settingStr(s, 'brand.tagline', locale) || tr(t, 'footer.statement');
   const ctaLabel = tr(t, 'footer.cta');
-  const address = settingStr(s, 'contact.address');
-  const email = settingStr(s, 'contact.email');
-  const phone = settingStr(s, 'contact.phone');
-  const whatsapp = settingStr(s, 'contact.whatsapp').replace(/[^0-9]/g, '');
-  const copyrightRaw = settingStr(s, 'legal.copyright') || tr(t, 'footer.copyright');
+  const address = settingStr(s, 'contact.address', locale);
+  const email = settingStr(s, 'contact.email', locale);
+  const phone = settingStr(s, 'contact.phone', locale);
+  const whatsapp = settingStr(s, 'contact.whatsapp', locale).replace(/[^0-9]/g, '');
+  const copyrightRaw = settingStr(s, 'legal.copyright', locale) || tr(t, 'footer.copyright');
   const copyright = copyrightRaw ? copyrightRaw.replace(/\{year\}/g, String(new Date().getFullYear())) : '';
 
   const statsRaw = [

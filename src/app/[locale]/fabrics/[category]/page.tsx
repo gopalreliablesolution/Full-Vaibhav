@@ -5,7 +5,7 @@ import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
 import { findCategoryBySlug, toSlug } from '@/data/catalogue';
 import { localizeCategory } from '@/lib/catalogue-i18n';
-import { CmsCategory, CmsProduct, fetchPublic, pickLoc, resolveMediaUrl } from '@/lib/cms';
+import { CmsCategory, CmsProduct, fetchPublic, pickLoc, resolveMediaUrl, sanitizeHtml, stripHtml } from '@/lib/cms';
 import { Locale } from '@/lib/i18n';
 import { buildMetadata } from '@/lib/seo';
 
@@ -61,30 +61,33 @@ export default async function FabricCategoryPage({
   if (!live?.category && !fallback) notFound();
 
   const catName = live?.category
-    ? pickLoc(live.category.name, loc, 'en') || live.category.slug
+    ? pickLoc(live.category.name, loc)
     : fallback!.name;
+  if (!catName) notFound();
   const catIntro = live?.category
-    ? pickLoc(live.category.intro, loc, 'en')
+    ? sanitizeHtml(pickLoc(live.category.intro, loc))
     : fallback!.shortIntro;
   const catRegional = live?.category
-    ? pickLoc(live.category.regionalParagraph, loc, 'en')
+    ? sanitizeHtml(pickLoc(live.category.regionalParagraph, loc))
     : fallback?.regionalCopy || '';
   const catImage = live?.category
-    ? resolveMediaUrl(live.category.heroImage) || '/images/collection/c1.jpg'
+    ? resolveMediaUrl(live.category.heroImage)
     : fallback!.image;
   const catSlug = live?.category ? live.category.slug : fallback!.slug;
 
   const productItems =
     live?.category && live.products.length > 0
-      ? live.products.map((p) => ({
-          slug: p.slug,
-          name: pickLoc(p.name, loc, 'en') || p.slug,
-          desc: pickLoc(p.description, loc, 'en') || 'Wholesale & full-container (20ft/40ft) export supply from Surat, India.',
-        }))
+      ? live.products
+          .map((p) => ({
+            slug: p.slug,
+            name: pickLoc(p.name, loc),
+            desc: stripHtml(pickLoc(p.description, loc)),
+          }))
+          .filter((p) => p.name)
       : (fallback?.qualities || []).map((q) => ({
           slug: toSlug(q),
           name: q,
-          desc: 'Wholesale & full-container (20ft/40ft) export supply from Surat, India.',
+          desc: '',
         }));
 
   return (
@@ -111,9 +114,17 @@ export default async function FabricCategoryPage({
             <h1 className="mt-2 text-4xl font-bold tracking-[-0.02em] text-[#0F172A]">
               {catSlug === 'uniform-fabrics' ? 'Uniform Fabrics, Sarees & Dupattas' : catName}
             </h1>
-            {catIntro && <p className="mt-4 text-base leading-relaxed text-[#475569]">{catIntro}</p>}
+            {catIntro && (
+              <div
+                className="prose mt-4 max-w-none text-base leading-relaxed text-[#475569]"
+                dangerouslySetInnerHTML={{ __html: catIntro }}
+              />
+            )}
             {catRegional && (
-              <p className="mt-3 text-sm leading-relaxed text-[#64748B]">{catRegional}</p>
+              <div
+                className="prose mt-3 max-w-none text-sm leading-relaxed text-[#64748B]"
+                dangerouslySetInnerHTML={{ __html: catRegional }}
+              />
             )}
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
@@ -133,16 +144,18 @@ export default async function FabricCategoryPage({
             </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={catImage}
-                alt={catName}
-                className="h-full w-full object-cover"
-              />
+          {catImage && (
+            <div className="lg:col-span-5">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={catImage}
+                  alt={catName}
+                  className="h-full w-full object-cover"
+                />
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <div className="mt-14 border-t border-[#E2E8F0] pt-10">
@@ -162,7 +175,7 @@ export default async function FabricCategoryPage({
                 >
                   <div>
                     <h3 className="text-lg font-semibold text-[#0F172A]">{item.name}</h3>
-                    <p className="mt-2 line-clamp-2 text-xs text-[#64748B]">{item.desc}</p>
+                    {item.desc && <p className="mt-2 line-clamp-2 text-xs text-[#64748B]">{item.desc}</p>}
                   </div>
                   <div className="mt-5 flex gap-3">
                     <Link

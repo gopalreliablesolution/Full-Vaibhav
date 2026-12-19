@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
-import { CmsCategory, CmsProduct, fetchBootstrap, fetchPublic, pickLoc, resolveMediaUrl, settingStr } from '@/lib/cms';
+import { CmsCategory, CmsProduct, fetchBootstrap, fetchPublic, pickLoc, resolveMediaUrl, sanitizeHtml, settingStr, stripHtml } from '@/lib/cms';
 import { Locale } from '@/lib/i18n';
 import { buildBreadcrumbJsonLd, buildMetadata, buildProductJsonLd } from '@/lib/seo';
 
@@ -62,7 +62,8 @@ export default async function ProductDetailPage({
   if (!qualityName) notFound();
 
   const rawDesc = pickLoc(liveProd.description, loc);
-  const cleanDesc = rawDesc ? rawDesc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+  const cleanDesc = stripHtml(rawDesc);
+  const safeHtmlDesc = sanitizeHtml(rawDesc);
 
   const prodImages = (liveProd.images || []).map((im) => resolveMediaUrl(im.url)).filter(Boolean);
   const catHero = live.category.heroImage ? resolveMediaUrl(live.category.heroImage) : '';
@@ -164,7 +165,12 @@ export default async function ProductDetailPage({
             <h1 className="mt-2 text-4xl font-bold tracking-[-0.02em] text-[#0F172A]">
               {qualityName}
             </h1>
-            {cleanDesc && <p className="mt-4 text-base leading-relaxed text-[#475569]">{cleanDesc}</p>}
+            {safeHtmlDesc && (
+              <div
+                className="prose mt-4 max-w-none text-base leading-relaxed text-[#475569]"
+                dangerouslySetInnerHTML={{ __html: safeHtmlDesc }}
+              />
+            )}
 
             {specRows.length > 0 && (
               <div className="mt-6 overflow-hidden rounded-xl border border-[#E2E8F0]">

@@ -235,8 +235,32 @@ export function tr(translations: Record<string, string> | undefined, key: string
   return translations[key] || '';
 }
 
-export function settingStr(settings: Record<string, unknown> | undefined, key: string): string {
+export function stripHtml(html: string | undefined): string {
+  if (!html) return '';
+  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export function sanitizeHtml(html: string | undefined): string {
+  if (!html) return '';
+  return html
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, '')
+    .replace(/\son\w+\s*=\s*(['"]).*?\1/gi, '')
+    .replace(/javascript:/gi, '');
+}
+
+export function settingStr(
+  settings: Record<string, unknown> | undefined,
+  key: string,
+  locale = 'en'
+): string {
   if (!settings) return '';
   const v = settings[key];
-  return typeof v === 'string' ? v : v !== undefined && v !== null ? String(v) : '';
+  if (v === undefined || v === null) return '';
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  if (typeof v === 'object') {
+    return pickLoc(v, locale);
+  }
+  return '';
 }

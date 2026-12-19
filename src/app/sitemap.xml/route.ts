@@ -1,16 +1,7 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { connection } from 'next/server';
-import {
-  APPLICATIONS_LIST,
-  FABRIC_CATEGORIES,
-  FINISHED_PRODUCTS,
-  REGIONAL_MARKETS,
-  toSlug,
-} from '@/data/catalogue';
 import { fetchPublic } from '@/lib/cms';
 import { SUPPORTED_LOCALES } from '@/lib/i18n';
-
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://vaibhav-silks.vercel.app').replace(/\/$/, '');
 
 const STATIC_PATHS = [
   '',
@@ -27,23 +18,37 @@ const STATIC_PATHS = [
 ];
 
 interface SitemapApiData {
-  pages?: Array<{ slug: string }>;
-  categories?: Array<{ slug: string }>;
-  products?: Array<{ slug: string; categories?: Array<{ slug?: string }> }>;
-  finishedProducts?: Array<{ slug: string }>;
-  applications?: Array<{ slug: string }>;
+  pages?: Array<{ slug: string; title?: Record<string, string> }>;
+  categories?: Array<{ slug: string; name?: Record<string, string> }>;
+  products?: Array<{ slug: string; name?: Record<string, string>; categories?: Array<{ slug?: string }> }>;
+  finishedProducts?: Array<{ slug: string; name?: Record<string, string> }>;
+  applications?: Array<{ slug: string; name?: Record<string, string> }>;
   languages?: Array<{ code: string }>;
 }
 
-export async function GET() {
+function hasLoc(map: Record<string, string> | undefined, loc: string): boolean {
+  return Boolean(map && typeof map[loc] === 'string' && map[loc].trim().length > 0);
+}
+
+export async function GET(request: NextRequest) {
   await connection();
+  const host = request.headers.get('host');
+  const proto = request.headers.get('x-forwarded-proto') || 'https';
+  const envUrl = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
+  const siteUrl =
+    envUrl && !envUrl.includes('full-vaibhav.vercel.app')
+      ? envUrl
+      : host
+        ? `${proto}://${host}`
+        : 'https://vaibhav-silks.vercel.app';
+
   const live = await fetchPublic<SitemapApiData>('/sitemap-data', ['sitemap'], true);
   const locales = live?.languages?.length ? live.languages.map((l) => l.code) : [...SUPPORTED_LOCALES];
   const seen = new Set<string>();
   const urls: string[] = [];
 
   const pushUrl = (path: string) => {
-    const locUrl = `${SITE_URL}${path}`;
+    const locUrl = `${siteUrl}${path}`;
     if (seen.has(locUrl)) return;
     seen.add(locUrl);
     urls.push(`<url><loc>${locUrl}</loc></url>`);
@@ -58,35 +63,30 @@ export async function GET() {
   if (live) {
     for (const p of live.pages || []) {
       if (p.slug === 'home') continue;
-      for (const loc of locales) pushUrl(`/${loc}/${p.slug}`);
+      for (const loc of locales) {
+        if (hasLoc(p.title, loc)) pushUrl(`/${loc}/${p.slug}`);
+      }
     }
     for (const cat of live.categories || []) {
-      for (const loc of locales) pushUrl(`/${loc}/fabrics/${cat.slug}`);
+      for (const loc of locales) {
+        if (hasLoc(cat.name, loc)) pushUrl(`/${loc}/fabrics/${cat.slug}`);
+      }
     }
     for (const prod of live.products || []) {
       const catSlug = prod.categories?.[0]?.slug || 'all';
-      for (const loc of locales) pushUrl(`/${loc}/fabrics/${catSlug}/${prod.slug}`);
-    }
-    for (const fin of live.finishedProducts || []) {
-      for (const loc of locales) pushUrl(`/${loc}/finished-textile-products/${fin.slug}`);
-    }
-    for (const app of live.applications || []) {
-      for (const loc of locales) pushUrl(`/${loc}/applications/${app.slug}`);
-    }
-  } else {
-    for (const cat of FABRIC_CATEGORIES) {
       for (const loc of locales) {
-        pushUrl(`/${loc}/fabrics/${cat.slug}`);
-        for (const q of cat.qualities) {
-          pushUrl(`/${loc}/fabrics/${cat.slug}/${toSlug(q)}`);
-        }
+        if (hasLoc(prod.name, loc)) pushUrl(`/${loc}/fabrics/${catSlug}/${prod.slug}`);
       }
     }
-    for (const fin of FINISHED_PRODUCTS) {
-      for (const loc of locales) pushUrl(`/${loc}/finished-textile-products/${fin.slug}`);
+    for (const fin of live.finishedProducts || []) {
+      for (const loc of locales) {
+        if (hasLoc(fin.name, loc)) pushUrl(`/${loc}/finished-textile-products/${fin.slug}`);
+      }
     }
-    for (const app of [...APPLICATIONS_LIST, ...REGIONAL_MARKETS]) {
-      for (const loc of locales) pushUrl(`/${loc}/applications/${app.slug}`);
+    for (const app of live.applications || []) {
+      for (const loc of locales) {
+        if (hasLoc(app.name, loc)) pushUrl(`/${loc}/applications/${app.slug}`);
+      }
     }
   }
 

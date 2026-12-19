@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
+import { headers } from 'next/headers';
+import { DEFAULT_LOCALE, isRtlLocale, isValidLocale } from '@/lib/i18n';
 import './globals.css';
 
 const inter = Inter({
@@ -18,13 +20,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const hdrs = await headers();
+  const rawLoc = hdrs.get('x-locale') || '';
+  const lang = isValidLocale(rawLoc) ? rawLoc : DEFAULT_LOCALE;
+  const dir = isRtlLocale(lang) ? 'rtl' : 'ltr';
+
   return (
-    <html lang="en" className={inter.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang={lang} dir={dir} className={inter.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body
         className={`${inter.className} bg-white text-[#0F172A] antialiased`}
         suppressHydrationWarning
