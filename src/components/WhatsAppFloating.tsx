@@ -1,30 +1,38 @@
 'use client';
 
-import Link from 'next/link';
-import { COMPANY_INFO } from '@/data/catalogue';
-import { Locale, UI_STRINGS, isRtlLocale } from '@/lib/i18n';
+import { settingStr, tr } from '@/lib/cms';
+import { Locale, isRtlLocale } from '@/lib/i18n';
+import { useCms } from './CmsProvider';
 
 export function WhatsAppFloating({ locale }: { locale: Locale }) {
-  const rtl = isRtlLocale(locale);
-  const t = UI_STRINGS[locale];
-  const whatsappHref = `https://wa.me/${COMPANY_INFO.whatsappDigits}?text=${encodeURIComponent(
-    'Hello Vaibhav Silks, I would like to enquire about bulk woven fabrics.'
-  )}`;
+  const { bootstrap } = useCms();
+  const rtl = bootstrap?.activeLanguage ? bootstrap.activeLanguage.dir === 'rtl' : isRtlLocale(locale);
+  const enabled = bootstrap?.settings?.['whatsapp.floatEnabled'];
+  const digits = settingStr(bootstrap?.settings, 'contact.whatsapp').replace(/[^0-9]/g, '');
+  const prefill = settingStr(bootstrap?.settings, 'contact.whatsappPrefill');
+  const label = tr(bootstrap?.translations, 'cta.whatsapp');
+
+  // Golden Rule §1.1: WhatsApp empty or disabled -> does not render.
+  if (enabled === false || !digits) return null;
+
+  const whatsappHref = prefill
+    ? `https://wa.me/${digits}?text=${encodeURIComponent(prefill)}`
+    : `https://wa.me/${digits}`;
 
   return (
     <a
       href={whatsappHref}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Chat on WhatsApp"
-      className={`fixed bottom-5 z-[70] flex items-center gap-2 rounded-full bg-[#16A34A] px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:scale-105 ${
+      aria-label={label || 'WhatsApp'}
+      className={`fixed bottom-5 z-[70] flex min-h-[40px] items-center gap-2 rounded-full bg-[var(--vs-whatsapp,#16A34A)] px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:scale-105 ${
         rtl ? 'left-5' : 'right-5'
       }`}
     >
       <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 shrink-0" aria-hidden="true">
         <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.29-5.06-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.24.59.84 2.05.91 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.05 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.65-.07.18-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.07.12.07.72-.17 1.4z" />
       </svg>
-      <span>{t.cta.whatsapp}</span>
+      {label && <span>{label}</span>}
     </a>
   );
 }

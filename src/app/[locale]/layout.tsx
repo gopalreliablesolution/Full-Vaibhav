@@ -1,13 +1,11 @@
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { AnalyticsScripts } from '@/components/AnalyticsScripts';
+import { CmsProvider } from '@/components/CmsProvider';
 import { CookieConsentBanner } from '@/components/CookieConsentBanner';
 import { WhatsAppFloating } from '@/components/WhatsAppFloating';
 import { fetchBootstrap } from '@/lib/cms';
-import { Locale, SUPPORTED_LOCALES, isRtlLocale, isValidLocale } from '@/lib/i18n';
-
-export function generateStaticParams() {
-  return SUPPORTED_LOCALES.map((locale) => ({ locale }));
-}
+import { Locale, isRtlLocale, isValidLocale } from '@/lib/i18n';
 
 export default async function LocaleLayout({
   children,
@@ -16,13 +14,14 @@ export default async function LocaleLayout({
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
+  await connection();
   const { locale } = await params;
   if (!isValidLocale(locale)) {
     notFound();
   }
 
-  const rtl = isRtlLocale(locale as Locale);
-  const bootstrap = await fetchBootstrap(locale);
+  const bootstrap = await fetchBootstrap(locale, true);
+  const rtl = bootstrap?.activeLanguage ? bootstrap.activeLanguage.dir === 'rtl' : isRtlLocale(locale as Locale);
   const s = bootstrap?.settings || {};
   const themeVars = `:root {
     --vs-primary: ${String(s['theme.primary'] || '#0072BC')};
@@ -38,12 +37,14 @@ export default async function LocaleLayout({
   }`;
 
   return (
-    <div dir={rtl ? 'rtl' : 'ltr'}>
-      <style dangerouslySetInnerHTML={{ __html: themeVars }} />
-      <AnalyticsScripts bootstrap={bootstrap} />
-      {children}
-      <WhatsAppFloating locale={locale as Locale} />
-      <CookieConsentBanner />
-    </div>
+    <CmsProvider locale={locale} bootstrap={bootstrap}>
+      <div lang={locale} dir={rtl ? 'rtl' : 'ltr'}>
+        <style dangerouslySetInnerHTML={{ __html: themeVars }} />
+        <AnalyticsScripts bootstrap={bootstrap} />
+        {children}
+        <WhatsAppFloating locale={locale as Locale} />
+        <CookieConsentBanner />
+      </div>
+    </CmsProvider>
   );
 }

@@ -4,17 +4,34 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { FABRIC_CATEGORIES, FINISHED_PRODUCTS } from '@/data/catalogue';
-import { localizeCategory, localizeFinished } from '@/lib/catalogue-i18n';
-import { DEFAULT_LOCALE, LOCALE_LABELS, Locale, SUPPORTED_LOCALES, UI_STRINGS } from '@/lib/i18n';
+import { pickLoc, tr } from '@/lib/cms';
+import { DEFAULT_LOCALE, LOCALE_LABELS, Locale, SUPPORTED_LOCALES } from '@/lib/i18n';
+import { useCms } from './CmsProvider';
 
 export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
+  const { bootstrap } = useCms();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [megaMenu, setMegaMenu] = useState<'fabrics' | 'finished' | null>(null);
   const [mobileSub, setMobileSub] = useState<'fabrics' | 'finished' | null>(null);
   const hoverOpenedAtRef = useRef(0);
   const pathname = usePathname();
-  const t = UI_STRINGS[locale].nav;
+  const trMap = bootstrap?.translations;
+  const t = {
+    home: tr(trMap, 'nav.home'),
+    about: tr(trMap, 'nav.about'),
+    fabrics: tr(trMap, 'nav.fabrics'),
+    finished: tr(trMap, 'nav.finished'),
+    export: tr(trMap, 'nav.export'),
+    contact: tr(trMap, 'nav.contact'),
+    getQuote: tr(trMap, 'nav.getQuote'),
+  };
+
+  const menuCategories = (bootstrap?.categories || [])
+    .map((c) => ({ slug: c.slug, name: pickLoc(c.name, locale) }))
+    .filter((c) => c.name);
+  const menuFinished = (bootstrap?.finishedProducts || [])
+    .map((f) => ({ slug: f.slug, name: pickLoc(f.name, locale) }))
+    .filter((f) => f.name);
 
   const switchLocalePath = (target: Locale) => {
     const parts = pathname.split('/').filter(Boolean);
@@ -156,19 +173,16 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
       {megaMenu === 'fabrics' && (
         <div className="absolute left-4 right-4 top-full z-50 mt-2 hidden rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-xl sm:left-6 sm:right-6 lg:block lg:left-8 lg:right-8">
           <div className="grid grid-cols-4 gap-2">
-            {FABRIC_CATEGORIES.map((rawCat) => {
-              const cat = localizeCategory(rawCat, locale);
-              return (
-                <Link
-                  key={cat.slug}
-                  href={`/${locale}/fabrics/${cat.slug}`}
-                  onClick={() => setMegaMenu(null)}
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
-                >
-                  {cat.name}
-                </Link>
-              );
-            })}
+            {menuCategories.map((cat) => (
+              <Link
+                key={cat.slug}
+                href={`/${locale}/fabrics/${cat.slug}`}
+                onClick={() => setMegaMenu(null)}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
+              >
+                {cat.name}
+              </Link>
+            ))}
           </div>
           <div className="mt-4 flex justify-end border-t border-[#E2E8F0] pt-4">
             <Link
@@ -191,19 +205,16 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
       {megaMenu === 'finished' && (
         <div className="absolute left-4 right-4 top-full z-50 mt-2 hidden rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-xl sm:left-6 sm:right-6 lg:block lg:left-8 lg:right-8">
           <div className="grid grid-cols-4 gap-2">
-            {FINISHED_PRODUCTS.map((rawItem) => {
-              const item = localizeFinished(rawItem, locale);
-              return (
-                <Link
-                  key={item.slug}
-                  href={`/${locale}/finished-textile-products/${item.slug}`}
-                  onClick={() => setMegaMenu(null)}
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
-                >
-                  {item.name}
-                </Link>
-              );
-            })}
+            {menuFinished.map((item) => (
+              <Link
+                key={item.slug}
+                href={`/${locale}/finished-textile-products/${item.slug}`}
+                onClick={() => setMegaMenu(null)}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
+              >
+                {item.name}
+              </Link>
+            ))}
           </div>
           <div className="mt-4 flex justify-end border-t border-[#E2E8F0] pt-4">
             <Link
@@ -309,32 +320,26 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
                                       : 'View all finished products →'}
                             </Link>
                             {subKey === 'fabrics'
-                              ? FABRIC_CATEGORIES.map((rawCat) => {
-                                  const cat = localizeCategory(rawCat, locale);
-                                  return (
-                                    <Link
-                                      key={cat.slug}
-                                      href={`/${locale}/fabrics/${cat.slug}`}
-                                      onClick={() => setDrawerOpen(false)}
-                                      className="rounded px-2 py-1 text-xs text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
-                                    >
-                                      {cat.name}
-                                    </Link>
-                                  );
-                                })
-                              : FINISHED_PRODUCTS.map((rawItem) => {
-                                  const fi = localizeFinished(rawItem, locale);
-                                  return (
-                                    <Link
-                                      key={fi.slug}
-                                      href={`/${locale}/finished-textile-products/${fi.slug}`}
-                                      onClick={() => setDrawerOpen(false)}
-                                      className="rounded px-2 py-1 text-xs text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
-                                    >
-                                      {fi.name}
-                                    </Link>
-                                  );
-                                })}
+                              ? menuCategories.map((cat) => (
+                                  <Link
+                                    key={cat.slug}
+                                    href={`/${locale}/fabrics/${cat.slug}`}
+                                    onClick={() => setDrawerOpen(false)}
+                                    className="rounded px-2 py-1 text-xs text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
+                                  >
+                                    {cat.name}
+                                  </Link>
+                                ))
+                              : menuFinished.map((fi) => (
+                                  <Link
+                                    key={fi.slug}
+                                    href={`/${locale}/finished-textile-products/${fi.slug}`}
+                                    onClick={() => setDrawerOpen(false)}
+                                    className="rounded px-2 py-1 text-xs text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0072BC]"
+                                  >
+                                    {fi.name}
+                                  </Link>
+                                ))}
                           </div>
                         )}
                       </div>

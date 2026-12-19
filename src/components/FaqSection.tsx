@@ -1,15 +1,23 @@
 'use client';
 
 import Image from 'next/image';
-import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { DEFAULT_LOCALE, UI_STRINGS, isValidLocale } from '@/lib/i18n';
+import { tr } from '@/lib/cms';
+import { useCms } from './CmsProvider';
 
 export function FaqSection() {
-  const params = useParams<{ locale?: string }>();
-  const locale = params?.locale && isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
-  const t = UI_STRINGS[locale].faq;
+  const { bootstrap } = useCms();
+  const t = bootstrap?.translations;
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+  const eyebrow = tr(t, 'faq.eyebrow');
+  const heading = tr(t, 'faq.heading');
+  const subheading = tr(t, 'faq.subheading');
+  const items = [1, 2, 3, 4, 5]
+    .map((i) => ({ q: tr(t, `faq.item${i}.q`), a: tr(t, `faq.item${i}.a`) }))
+    .filter((it) => it.q && it.a);
+
+  if (!eyebrow && !heading && !subheading && items.length === 0) return null;
 
   return (
     <section
@@ -18,17 +26,22 @@ export function FaqSection() {
     >
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12">
         <div className="grid items-center gap-12 lg:grid-cols-12">
-          {/* Left Column: Heading + Subcopy */}
           <div className="lg:col-span-4">
-            <span className="faq-left block text-xs font-semibold uppercase tracking-[0.18em] text-[#0072BC]">
-              {t.eyebrow}
-            </span>
-            <h2 className="faq-left mt-3 text-3xl font-bold leading-[1.15] tracking-[-0.02em] text-[#0F172A] sm:text-5xl">
-              {t.heading}
-            </h2>
-            <p className="faq-left mt-5 text-sm leading-relaxed text-[#475569] sm:text-base">
-              {t.subheading}
-            </p>
+            {eyebrow && (
+              <span className="faq-left block text-xs font-semibold uppercase tracking-[0.18em] text-[var(--vs-primary,#0072BC)]">
+                {eyebrow}
+              </span>
+            )}
+            {heading && (
+              <h2 className="faq-left mt-3 text-3xl font-bold leading-[1.15] tracking-[-0.02em] text-[#0F172A] sm:text-5xl">
+                {heading}
+              </h2>
+            )}
+            {subheading && (
+              <p className="faq-left mt-5 text-sm leading-relaxed text-[#475569] sm:text-base">
+                {subheading}
+              </p>
+            )}
           </div>
 
           {/* Center Column: 4 Overlapping Tilted Photo Cards */}
@@ -73,12 +86,12 @@ export function FaqSection() {
 
           {/* Right Column: Interactive Accordion Cards */}
           <div className="space-y-3.5 lg:col-span-5">
-            {t.items.map((item, idx) => {
+            {items.map((item, idx) => {
               const isOpen = openIndex === idx;
               return (
                 <div
                   key={item.q}
-                  className="faq-item overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm transition-colors hover:border-[#0072BC]/40"
+                  className="faq-item overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-sm transition-colors hover:border-[var(--vs-primary,#0072BC)]/40"
                 >
                   <button
                     type="button"
@@ -92,7 +105,7 @@ export function FaqSection() {
                     <span
                       className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors ${
                         isOpen
-                          ? 'bg-[#0072BC] text-white'
+                          ? 'bg-[var(--vs-primary,#0072BC)] text-white'
                           : 'bg-[#F8FAFC] text-[#0F172A]'
                       }`}
                     >

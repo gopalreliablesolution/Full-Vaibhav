@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { Locale, SUPPORTED_LOCALES } from './i18n';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaibhavsilks.com';
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://vaibhav-silks.vercel.app').replace(/\/$/, '');
 
 export function buildMetadata(params: {
-  title: string;
-  description: string;
+  title?: string;
+  description?: string;
+  ogImage?: string;
   locale: Locale;
   path: string;
   approvedLocales?: Locale[];
@@ -23,18 +24,18 @@ export function buildMetadata(params: {
   languages['x-default'] = `${SITE_URL}/en${suffix}`;
 
   return {
-    title: params.title,
-    description: params.description,
+    ...(params.title ? { title: params.title } : {}),
+    ...(params.description ? { description: params.description } : {}),
     alternates: {
       canonical,
       languages,
     },
     robots: params.noIndex ? { index: false, follow: false } : { index: true, follow: true },
     openGraph: {
-      title: params.title,
-      description: params.description,
+      ...(params.title ? { title: params.title } : {}),
+      ...(params.description ? { description: params.description } : {}),
+      ...(params.ogImage ? { images: [{ url: params.ogImage }] } : {}),
       url: canonical,
-      siteName: 'Vaibhav Silks',
       type: 'website',
     },
   };

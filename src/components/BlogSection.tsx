@@ -4,8 +4,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { PointerEvent, useEffect, useRef, useState } from 'react';
-import { DEFAULT_LOCALE, UI_STRINGS, isValidLocale } from '@/lib/i18n';
-import { PAGE_STRINGS } from '@/lib/page-i18n';
+import { tr } from '@/lib/cms';
+import { DEFAULT_LOCALE, isValidLocale } from '@/lib/i18n';
+import { useCms } from './CmsProvider';
 
 const ARTICLES_BASE = [
   { image: '/images/hero-fabric-rolls.jpg', href: '#quote' },
@@ -17,14 +18,21 @@ const ARTICLES_BASE = [
 
 export function BlogSection() {
   const params = useParams<{ locale?: string }>();
-  const locale = params?.locale && isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
-  const t = UI_STRINGS[locale].blog;
-  const articleTexts = PAGE_STRINGS[locale].blogArticles;
+  const { locale: ctxLocale, bootstrap } = useCms();
+  const locale = (params?.locale && isValidLocale(params.locale) ? params.locale : ctxLocale) || DEFAULT_LOCALE;
+  const t = bootstrap?.translations;
+
+  const eyebrow = tr(t, 'blog.eyebrow');
+  const heading = tr(t, 'blog.heading');
+  const readGuide = tr(t, 'blog.readGuide');
+
   const articles = ARTICLES_BASE.map((base, idx) => ({
     ...base,
-    category: articleTexts[idx]?.category ?? '',
-    title: articleTexts[idx]?.title ?? '',
-  }));
+    href: `/${locale}/request-a-quote`,
+    category: tr(t, `blog.article${idx + 1}.category`),
+    title: tr(t, `blog.article${idx + 1}.title`),
+  })).filter((a) => a.title);
+
   const trackRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
   const pausedRef = useRef(false);
@@ -85,6 +93,8 @@ export function BlogSection() {
     }
   };
 
+  if (articles.length === 0) return null;
+
   const loopItems = [...articles, ...articles];
 
   return (
@@ -93,14 +103,20 @@ export function BlogSection() {
       className="flex w-full flex-col justify-center overflow-hidden bg-white py-12 lg:h-dvh lg:min-h-dvh lg:justify-start lg:pb-10 lg:pt-32"
     >
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="blog-heading block text-xs font-semibold uppercase tracking-[0.18em] text-[#0072BC]">
-            {t.eyebrow}
-          </span>
-          <h2 className="blog-heading mt-3 text-3xl font-bold leading-[1.15] tracking-[-0.02em] text-[#0F172A] sm:text-5xl">
-            {t.heading}
-          </h2>
-        </div>
+        {(eyebrow || heading) && (
+          <div className="mx-auto max-w-2xl text-center">
+            {eyebrow && (
+              <span className="blog-heading block text-xs font-semibold uppercase tracking-[0.18em] text-[var(--vs-primary,#0072BC)]">
+                {eyebrow}
+              </span>
+            )}
+            {heading && (
+              <h2 className="blog-heading mt-3 text-3xl font-bold leading-[1.15] tracking-[-0.02em] text-[#0F172A] sm:text-5xl">
+                {heading}
+              </h2>
+            )}
+          </div>
+        )}
 
         {/* Auto-Scrolling + Hold-and-Drag Horizontal Track */}
         <div
@@ -142,15 +158,19 @@ export function BlogSection() {
               </div>
 
               <div className="mt-4 px-1">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0072BC]">
-                  {post.category}
-                </span>
-                <h3 className="mt-2 text-lg font-semibold leading-snug text-[#0F172A] group-hover:text-[#0072BC]">
+                {post.category && (
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--vs-primary,#0072BC)]">
+                    {post.category}
+                  </span>
+                )}
+                <h3 className="mt-2 text-lg font-semibold leading-snug text-[#0F172A] group-hover:text-[var(--vs-primary,#0072BC)]">
                   {post.title}
                 </h3>
-                <p className="mt-3 text-xs font-medium text-[#64748B] group-hover:text-[#0F172A]">
-                  {t.readGuide}
-                </p>
+                {readGuide && (
+                  <p className="mt-3 text-xs font-medium text-[#64748B] group-hover:text-[#0F172A]">
+                    {readGuide}
+                  </p>
+                )}
               </div>
             </Link>
           ))}

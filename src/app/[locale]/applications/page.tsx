@@ -1,8 +1,10 @@
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
 import { APPLICATIONS_LIST, REGIONAL_MARKETS } from '@/data/catalogue';
 import { localizeApplication } from '@/lib/catalogue-i18n';
+import { fetchBootstrap, pickLoc } from '@/lib/cms';
 import { Locale } from '@/lib/i18n';
 import { PAGE_STRINGS } from '@/lib/page-i18n';
 import { buildMetadata } from '@/lib/seo';
@@ -23,9 +25,21 @@ export default async function ApplicationsHub({
 }: {
   params: Promise<{ locale: string }>;
 }) {
+  await connection();
   const { locale } = await params;
   const loc = locale as Locale;
   const t = PAGE_STRINGS[loc].applications;
+  const bootstrap = await fetchBootstrap(loc, true);
+  const liveApps = (bootstrap?.applications || []).filter((a) => a.kind !== 'region');
+  const appItems =
+    liveApps.length > 0
+      ? liveApps.map((a) => ({
+          slug: a.slug,
+          name: pickLoc(a.name, loc, 'en') || a.slug,
+          examples: '',
+          summary: (pickLoc(a.intro, loc, 'en') || '').replace(/<[^>]+>/g, ' ').trim(),
+        }))
+      : APPLICATIONS_LIST.map((raw) => localizeApplication(raw, loc));
 
   return (
     <div className="min-h-screen bg-white">
@@ -42,9 +56,7 @@ export default async function ApplicationsHub({
 
         <h2 className="mt-10 text-2xl font-bold text-[#0F172A]">{t.appsHeading}</h2>
         <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {APPLICATIONS_LIST.map((rawApp) => {
-            const app = localizeApplication(rawApp, loc);
-            return (
+          {appItems.map((app) => (
             <Link
               key={app.slug}
               href={`/${locale}/applications/${app.slug}`}
@@ -53,11 +65,10 @@ export default async function ApplicationsHub({
               <h3 className="text-lg font-semibold text-[#0F172A] group-hover:text-[#0072BC]">
                 {app.name}
               </h3>
-              <p className="mt-1.5 text-xs font-medium text-[#0072BC]">{app.examples}</p>
+              {app.examples && <p className="mt-1.5 text-xs font-medium text-[#0072BC]">{app.examples}</p>}
               <p className="mt-2 text-sm text-[#475569]">{app.summary}</p>
             </Link>
-            );
-          })}
+          ))}
         </div>
 
         <h2 className="mt-14 text-2xl font-bold text-[#0F172A]">{t.marketsHeading}</h2>

@@ -173,7 +173,21 @@ export function PageBuilderPanel({ languages }: { languages: CmsLanguage[] }) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [advancedJson, setAdvancedJson] = useState('');
   const [deleteSecTarget, setDeleteSecTarget] = useState<SectionItem | null>(null);
+  const [deletePageTarget, setDeletePageTarget] = useState<PageItem | null>(null);
   const [saving, setSaving] = useState(false);
+
+  async function deletePage(target: PageItem) {
+    if (!target._id) return;
+    const res = await adminFetch(`/admin/pages/${target._id}`, { method: 'DELETE' });
+    if (res.ok) {
+      toast.success(`Deleted page /${target.slug}`);
+      if (editing?._id === target._id) setEditing(null);
+      setDeletePageTarget(null);
+      void loadPages();
+    } else {
+      toast.error(res.error || 'Failed to delete page');
+    }
+  }
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
@@ -299,18 +313,29 @@ export function PageBuilderPanel({ languages }: { languages: CmsLanguage[] }) {
         id: 'actions',
         header: '',
         cell: ({ row }) => (
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(row.original);
-              setSelectedSecId(row.original.sections?.[0]?.id || '');
-              setHistory([]);
-              setFuture([]);
-            }}
-            className="font-semibold text-[var(--adm-primary)] hover:underline"
-          >
-            Open Builder
-          </button>
+          <div className="flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(row.original);
+                setSelectedSecId(row.original.sections?.[0]?.id || '');
+                setHistory([]);
+                setFuture([]);
+              }}
+              className="font-semibold text-[var(--adm-primary)] hover:underline"
+            >
+              Open Builder
+            </button>
+            {row.original._id && row.original.slug !== 'home' && (
+              <button
+                type="button"
+                onClick={() => setDeletePageTarget(row.original)}
+                className="font-semibold text-red-600 hover:underline"
+              >
+                Delete
+              </button>
+            )}
+          </div>
         ),
       },
     ];
@@ -340,6 +365,17 @@ export function PageBuilderPanel({ languages }: { languages: CmsLanguage[] }) {
           }
         />
         <DataTable data={pages} columns={cols} loading={loading} />
+        <ConfirmDialog
+          open={Boolean(deletePageTarget)}
+          onOpenChange={(open) => !open && setDeletePageTarget(null)}
+          title={deletePageTarget ? `Delete /${deletePageTarget.slug}?` : 'Delete Page?'}
+          danger
+          confirmLabel="Delete Page"
+          description="This permanently deletes this page and all its sections."
+          onConfirm={() => {
+            if (deletePageTarget) void deletePage(deletePageTarget);
+          }}
+        />
       </div>
     );
   }
@@ -405,6 +441,16 @@ export function PageBuilderPanel({ languages }: { languages: CmsLanguage[] }) {
               <Code2 className="h-3.5 w-3.5" />
               Advanced
             </button>
+            {editing._id && editing.slug !== 'home' && (
+              <button
+                type="button"
+                onClick={() => setDeletePageTarget(editing)}
+                className="inline-flex h-9 items-center gap-1 rounded-[var(--adm-radius)] border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-700 hover:bg-red-100"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete
+              </button>
+            )}
             <button
               type="button"
               disabled={saving}
@@ -767,8 +813,8 @@ export function PageBuilderPanel({ languages }: { languages: CmsLanguage[] }) {
       {/* Add Section Gallery Modal */}
       <Dialog.Root open={galleryOpen} onOpenChange={setGalleryOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[85vh] w-[92vw] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[var(--adm-radius-lg)] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-6 text-[var(--adm-text)] shadow-xl">
+          <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-[1px]" />
+          <Dialog.Content className="admin-shell fixed left-1/2 top-1/2 z-[60] max-h-[85vh] w-[92vw] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-[#e2e8f0] bg-white p-6 text-[#0f172a] shadow-2xl">
             <div className="flex items-center justify-between border-b border-[var(--adm-border)] pb-3">
               <Dialog.Title className="text-base font-bold">Add Section</Dialog.Title>
               <Dialog.Close asChild>
@@ -859,6 +905,18 @@ export function PageBuilderPanel({ languages }: { languages: CmsLanguage[] }) {
               sections: editing.sections.filter((s) => s.id !== deleteSecTarget.id),
             });
           }
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deletePageTarget)}
+        onOpenChange={(open) => !open && setDeletePageTarget(null)}
+        title={deletePageTarget ? `Delete /${deletePageTarget.slug}?` : 'Delete Page?'}
+        danger
+        confirmLabel="Delete Page"
+        description="This permanently deletes this page and all its sections."
+        onConfirm={() => {
+          if (deletePageTarget) void deletePage(deletePageTarget);
         }}
       />
     </div>

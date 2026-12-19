@@ -1,27 +1,29 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
 import { COMPANY_INFO, FINISHED_PRODUCTS } from '@/data/catalogue';
+import { CmsFinishedProduct, fetchPublic, pickLoc, resolveMediaUrl } from '@/lib/cms';
 import { Locale } from '@/lib/i18n';
 import { buildBreadcrumbJsonLd, buildMetadata, buildProductJsonLd } from '@/lib/seo';
-
-export function generateStaticParams() {
-  return FINISHED_PRODUCTS.map((f) => ({ slug: f.slug }));
-}
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ locale: string; slug: string }>;
 }) {
+  await connection();
   const { locale, slug } = await params;
-  const item = FINISHED_PRODUCTS.find((f) => f.slug === slug);
-  if (!item) return {};
+  const apiRes = await fetchPublic<{ item: CmsFinishedProduct }>(`/finished-products/${encodeURIComponent(slug)}`, ['finished-products'], true);
+  const staticItem = FINISHED_PRODUCTS.find((f) => f.slug === slug);
+  const name = apiRes?.item ? pickLoc(apiRes.item.name, locale) : staticItem?.name;
+  const intro = apiRes?.item ? pickLoc(apiRes.item.intro, locale) : staticItem?.intro;
+  if (!name) return {};
   return buildMetadata({
-    title: `${item.name} Wholesale Supplier & Exporter | Vaibhav Silks`,
-    description: item.intro,
+    title: `${name} Wholesale Supplier & Exporter | Vaibhav Silks`,
+    description: intro || name,
     locale: locale as Locale,
     path: `/finished-textile-products/${slug}`,
   });
@@ -32,10 +34,23 @@ export default async function FinishedProductDetailPage({
 }: {
   params: Promise<{ locale: string; slug: string }>;
 }) {
+  await connection();
   const { locale, slug } = await params;
   const loc = locale as Locale;
-  const item = FINISHED_PRODUCTS.find((f) => f.slug === slug);
-  if (!item) notFound();
+  const apiRes = await fetchPublic<{ item: CmsFinishedProduct }>(`/finished-products/${encodeURIComponent(slug)}`, ['finished-products'], true);
+  const staticItem = FINISHED_PRODUCTS.find((f) => f.slug === slug);
+  const apiItem = apiRes?.item;
+  if (!apiItem && !staticItem) notFound();
+
+  const item = {
+    name: (apiItem && pickLoc(apiItem.name, loc)) || staticItem?.name || slug,
+    intro: (apiItem && pickLoc(apiItem.intro, loc)) || staticItem?.intro || '',
+    products: staticItem?.products || '—',
+    fabrics: (apiItem && pickLoc(apiItem.fabricChoices, loc)) || staticItem?.fabrics || '—',
+    dimensions: (apiItem && pickLoc(apiItem.dimensions, loc)) || staticItem?.dimensions || '—',
+    finishing: (apiItem && pickLoc(apiItem.finishing, loc)) || staticItem?.finishing || '—',
+    image: (apiItem?.images?.[0]?.url ? resolveMediaUrl(apiItem.images[0].url) : '') || '/images/faq-4.jpg',
+  };
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.vaibhavsilks.com';
   const pageUrl = `${siteUrl}/${locale}/finished-textile-products/${slug}`;
@@ -87,10 +102,11 @@ export default async function FinishedProductDetailPage({
           <div className="lg:col-span-5">
             <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]">
               <Image
-                src="/images/faq-4.jpg"
+                src={item.image}
                 alt={item.name}
                 fill
                 priority
+                unoptimized={item.image.startsWith('http')}
                 sizes="(max-width: 1024px) 100vw, 42vw"
                 className="object-cover"
               />

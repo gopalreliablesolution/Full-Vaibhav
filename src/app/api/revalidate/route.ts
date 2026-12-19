@@ -1,4 +1,4 @@
-import { revalidateTag } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
@@ -12,10 +12,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const body = (await request.json().catch(() => ({}))) as { tags?: string[] };
+  const body = (await request.json().catch(() => ({}))) as { tags?: string[]; paths?: string[] };
   for (const tag of body.tags || []) {
     revalidateTag(tag, 'max');
   }
+  for (const p of body.paths || []) {
+    revalidatePath(p);
+  }
+  revalidatePath('/', 'layout');
 
-  return NextResponse.json({ revalidated: true, tags: body.tags || [] });
+  return NextResponse.json({ revalidated: true, tags: body.tags || [], paths: body.paths || [] });
 }

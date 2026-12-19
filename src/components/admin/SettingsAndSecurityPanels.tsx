@@ -168,6 +168,7 @@ export function SettingsPanel({ languages }: { languages: CmsLanguage[] }) {
 export function MediaLibraryPanel({ languages }: { languages: CmsLanguage[] }) {
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
   const [folder, setFolder] = useState('general');
+  const [q, setQ] = useState('');
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [active, setActive] = useState<Record<string, unknown> | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -189,7 +190,11 @@ export function MediaLibraryPanel({ languages }: { languages: CmsLanguage[] }) {
 
   async function handleUpload(files: FileList | null) {
     if (!files || files.length === 0) return;
+    const existingNames = new Set(items.map((m) => String(m.originalName || '').toLowerCase()));
     for (const file of Array.from(files)) {
+      if (existingNames.has(file.name.toLowerCase())) {
+        toast.warning(`"${file.name}" already exists in Media Library — uploading as an additional copy.`);
+      }
       const fd = new FormData();
       fd.append('file', file);
       fd.append('folder', folder);
@@ -199,6 +204,24 @@ export function MediaLibraryPanel({ languages }: { languages: CmsLanguage[] }) {
     }
     void load();
   }
+
+  function copyMediaUrl(url: string) {
+    const full = resolveMediaUrl(url);
+    void navigator.clipboard.writeText(full).then(
+      () => toast.success('Media URL copied'),
+      () => toast.error('Could not copy URL')
+    );
+  }
+
+  const filteredItems = items.filter((m) => {
+    const query = q.trim().toLowerCase();
+    if (!query) return true;
+    return (
+      String(m.originalName || '').toLowerCase().includes(query) ||
+      String(m.url || '').toLowerCase().includes(query) ||
+      String(m.folder || '').toLowerCase().includes(query)
+    );
+  });
 
   async function saveMeta() {
     if (!active) return;
@@ -233,11 +256,19 @@ export function MediaLibraryPanel({ languages }: { languages: CmsLanguage[] }) {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search filename..."
+              className="h-9 w-44 rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-3 text-xs"
+            />
+            <input
               type="text"
               value={folder}
               onChange={(e) => setFolder(e.target.value)}
               placeholder="Folder"
-              className="h-9 w-32 rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-3 text-xs"
+              title="Upload folder"
+              className="h-9 w-28 rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-3 text-xs"
             />
             <div className="flex rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-surface)] p-0.5">
               <button
@@ -273,7 +304,7 @@ export function MediaLibraryPanel({ languages }: { languages: CmsLanguage[] }) {
       />
 
       <div className={view === 'grid' ? 'grid gap-4 sm:grid-cols-3 lg:grid-cols-4' : 'space-y-2'}>
-        {items.map((m) => (
+        {filteredItems.map((m) => (
           <div
             key={String(m._id)}
             onClick={() => setActive(m)}
@@ -287,9 +318,22 @@ export function MediaLibraryPanel({ languages }: { languages: CmsLanguage[] }) {
               alt={String(m.originalName)}
               className={view === 'list' ? 'h-12 w-16 rounded object-cover' : 'aspect-video w-full rounded object-cover'}
             />
-            <div className={view === 'list' ? 'flex-1' : 'mt-2'}>
+            <div className={view === 'list' ? 'flex-1 min-w-0' : 'mt-2'}>
               <p className="truncate font-semibold">{String(m.originalName)}</p>
-              <p className="truncate font-mono text-[10px] text-[var(--adm-muted)]">{String(m.url)}</p>
+              <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px] text-[var(--adm-muted)]">
+                <span className="truncate font-mono">{String(m.url)}</span>
+                {typeof m.size === 'number' && <span>{Math.round(m.size / 1024)} KB</span>}
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  copyMediaUrl(String(m.url));
+                }}
+                className="mt-1.5 inline-flex h-6 items-center rounded border border-[var(--adm-border)] bg-[var(--adm-bg)] px-2 text-[10px] font-semibold hover:border-[var(--adm-primary)]"
+              >
+                Copy URL
+              </button>
             </div>
           </div>
         ))}

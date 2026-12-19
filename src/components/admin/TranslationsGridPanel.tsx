@@ -1,6 +1,6 @@
 'use client';
 
-import { Download, Plus, Save, ScanSearch, Upload } from 'lucide-react';
+import { Download, Plus, Save, ScanSearch, Trash2, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/admin/ui/AdminPrimitives';
@@ -125,7 +125,24 @@ export function TranslationsGridPanel({ languages }: { languages: CmsLanguage[] 
     }
   }
 
+  async function deleteRow(row: TranslationRow) {
+    if (!window.confirm(`Delete translation key "${row.fullKey}"?`)) return;
+    const res = await adminFetch(`/admin/translations/${row._id}`, { method: 'DELETE' });
+    if (res.ok) {
+      toast.success(`Deleted ${row.fullKey}`);
+      setRows((prev) => prev.filter((x) => x._id !== row._id));
+    } else {
+      toast.error(res.error || 'Failed to delete translation');
+    }
+  }
+
   const visibleRows = rows.filter((r) => {
+    const query = q.trim().toLowerCase();
+    if (query) {
+      const inKey = r.fullKey.toLowerCase().includes(query) || r.key.toLowerCase().includes(query);
+      const inVals = Object.values(r.values || {}).some((v) => String(v).toLowerCase().includes(query));
+      if (!inKey && !inVals) return false;
+    }
     if (filter === 'missing') {
       return languages.some((l) => !r.values?.[l.code]?.trim());
     }
@@ -219,7 +236,7 @@ export function TranslationsGridPanel({ languages }: { languages: CmsLanguage[] 
                   {l.code} ({l.nativeName})
                 </th>
               ))}
-              <th className="w-20 px-3 py-2.5 text-right">Save</th>
+              <th className="w-32 px-3 py-2.5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -254,14 +271,24 @@ export function TranslationsGridPanel({ languages }: { languages: CmsLanguage[] 
                   </td>
                 ))}
                 <td className="px-3 py-2 text-right">
-                  <button
-                    type="button"
-                    onClick={() => void saveRow(row)}
-                    className="inline-flex h-7 items-center gap-1 rounded bg-[var(--adm-primary)] px-2.5 text-[11px] font-semibold text-white"
-                  >
-                    <Save className="h-3 w-3" />
-                    Save
-                  </button>
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void saveRow(row)}
+                      className="inline-flex h-7 items-center gap-1 rounded bg-[var(--adm-primary)] px-2.5 text-[11px] font-semibold text-white"
+                    >
+                      <Save className="h-3 w-3" />
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void deleteRow(row)}
+                      title={`Delete ${row.fullKey}`}
+                      className="inline-flex h-7 items-center justify-center rounded border border-red-200 bg-red-50 px-2 text-red-600 hover:bg-red-100"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
                 </td>
               </tr>
               );

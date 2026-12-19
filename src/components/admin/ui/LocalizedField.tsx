@@ -1,8 +1,7 @@
 'use client';
 
-import { Copy, Sparkles } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { CmsLanguage } from '@/lib/cms';
 import { RichTextEditor } from './RichTextEditor';
 
@@ -73,14 +72,6 @@ export function LocalizedField({
           >
             <Copy className="h-3 w-3" />
             Copy from {defaultCode.toUpperCase()}
-          </button>
-          <button
-            type="button"
-            onClick={() => toast.info('Auto-translate integration hook ready (connect provider in Settings)')}
-            className="inline-flex items-center gap-1 text-[var(--adm-muted)] hover:text-[var(--adm-text)]"
-          >
-            <Sparkles className="h-3 w-3" />
-            Auto-translate
           </button>
         </div>
       )}

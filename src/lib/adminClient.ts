@@ -41,6 +41,7 @@ export async function adminFetch<T = Record<string, unknown>>(
 
   if (path === '/auth/logout') {
     setStored('vs_admin_token', '');
+    setStored('vs_admin_refresh', '');
     setStored('vs_admin_csrf', '');
   }
 
@@ -63,17 +64,32 @@ export async function adminFetch<T = Record<string, unknown>>(
     credentials: 'include',
   });
 
-  if (res.status === 401 && retryOn401) {
+  if (res.status === 401 && retryOn401 && path !== '/auth/login' && path !== '/auth/refresh') {
+    const storedRefresh = getStored('vs_admin_refresh');
+    const refHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (csrf) refHeaders['x-csrf-token'] = csrf;
     const refRes = await fetch(`${api}/auth/refresh`, {
       method: 'POST',
       credentials: 'include',
-      headers: csrf ? { 'x-csrf-token': csrf } : {},
+      headers: refHeaders,
+      body: JSON.stringify(storedRefresh ? { refreshToken: storedRefresh } : {}),
     });
     if (refRes.ok) {
-      const refData = (await refRes.json().catch(() => null)) as { token?: string; csrfToken?: string } | null;
+      const refData = (await refRes.json().catch(() => null)) as {
+        token?: string;
+        refreshToken?: string;
+        csrfToken?: string;
+      } | null;
       if (refData?.token) setStored('vs_admin_token', refData.token);
+      if (refData?.refreshToken) setStored('vs_admin_refresh', refData.refreshToken);
       if (refData?.csrfToken) setStored('vs_admin_csrf', refData.csrfToken);
       return adminFetch<T>(path, init, false);
+    }
+    setStored('vs_admin_token', '');
+    setStored('vs_admin_refresh', '');
+    setStored('vs_admin_csrf', '');
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin') && !window.location.pathname.startsWith('/admin/login')) {
+      window.location.href = '/admin/login?expired=1';
     }
   }
 
@@ -81,6 +97,7 @@ export async function adminFetch<T = Record<string, unknown>>(
   if (res.ok && data && typeof data === 'object') {
     const rec = data as Record<string, unknown>;
     if (typeof rec.token === 'string') setStored('vs_admin_token', rec.token);
+    if (typeof rec.refreshToken === 'string') setStored('vs_admin_refresh', rec.refreshToken);
     if (typeof rec.csrfToken === 'string') setStored('vs_admin_csrf', rec.csrfToken);
   }
   const errMsg =

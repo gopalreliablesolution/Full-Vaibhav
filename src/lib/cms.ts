@@ -195,14 +195,19 @@ export function resolveMediaUrl(url: string | undefined): string {
   return url;
 }
 
-export async function fetchPublic<T>(path: string, tags: string[] = ['bootstrap']): Promise<T | null> {
+export async function fetchPublic<T>(
+  path: string,
+  tags: string[] = ['bootstrap'],
+  noStore = false
+): Promise<T | null> {
   const base = getApiBaseUrl();
   if (!base) return null;
   const normalizedBase = base.endsWith('/v1') ? base : `${base}/v1`;
   try {
-    const res = await fetch(`${normalizedBase}/public${path}`, {
-      next: { revalidate: 60, tags },
-    });
+    const res = await fetch(
+      `${normalizedBase}/public${path}`,
+      noStore ? { cache: 'no-store' } : { next: { revalidate: 60, tags } }
+    );
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
@@ -210,23 +215,19 @@ export async function fetchPublic<T>(path: string, tags: string[] = ['bootstrap'
   }
 }
 
-export async function fetchBootstrap(locale: string): Promise<BootstrapPayload | null> {
-  return fetchPublic<BootstrapPayload>(`/bootstrap?locale=${encodeURIComponent(locale)}`, ['bootstrap']);
+export async function fetchBootstrap(locale: string, noStore = false): Promise<BootstrapPayload | null> {
+  return fetchPublic<BootstrapPayload>(`/bootstrap?locale=${encodeURIComponent(locale)}`, ['bootstrap'], noStore);
 }
 
 export function pickLoc(
   map: LocalizedMap | unknown,
   locale: string,
-  fallbackLocale = ''
+  _fallbackLocale = ''
 ): string {
-  if (!map || typeof map !== 'object') return '';
+  if (!map || typeof map !== 'object' || !locale) return '';
   const rec = map as Record<string, string>;
-  return (
-    (locale && rec[locale]) ||
-    (fallbackLocale && rec[fallbackLocale]) ||
-    Object.values(rec).find((v) => typeof v === 'string' && v.length > 0) ||
-    ''
-  );
+  const val = rec[locale];
+  return typeof val === 'string' ? val.trim() : '';
 }
 
 export function tr(translations: Record<string, string> | undefined, key: string): string {

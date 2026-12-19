@@ -1,10 +1,10 @@
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
-import { Download, Kanban, List, Mail } from 'lucide-react';
+import { Download, Kanban, List, Mail, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Drawer, PageHeader, StatusBadge } from '@/components/admin/ui/AdminPrimitives';
+import { ConfirmDialog, Drawer, PageHeader, StatusBadge } from '@/components/admin/ui/AdminPrimitives';
 import { DataTable } from '@/components/admin/ui/DataTable';
 import { adminDownloadBlob, adminFetch } from '@/lib/adminClient';
 
@@ -33,6 +33,7 @@ export function SubmissionsCrmPanel() {
   const [statusFilter, setStatusFilter] = useState('');
   const [q, setQ] = useState('');
   const [view, setView] = useState<'table' | 'kanban'>('table');
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [active, setActive] = useState<SubmissionItem | null>(null);
   const [noteInput, setNoteInput] = useState('');
 
@@ -95,6 +96,18 @@ export function SubmissionsCrmPanel() {
     if (res.ok) toast.success('Emails re-dispatched');
   }
 
+  async function deleteSubmission(id: string) {
+    const res = await adminFetch(`/admin/submissions/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      toast.success('Enquiry deleted');
+      setActive(null);
+      setDeleteId(null);
+      void load();
+    } else {
+      toast.error(res.error || 'Failed to delete enquiry');
+    }
+  }
+
   const getStatusMeta = (key: string) => statuses.find((s) => s.key === key);
 
   const cols: ColumnDef<SubmissionItem, unknown>[] = [
@@ -148,13 +161,22 @@ export function SubmissionsCrmPanel() {
       id: 'actions',
       header: '',
       cell: ({ row }) => (
-        <button
-          type="button"
-          onClick={() => setActive(row.original)}
-          className="font-semibold text-[var(--adm-primary)] hover:underline"
-        >
-          Inspect
-        </button>
+        <div className="flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => setActive(row.original)}
+            className="font-semibold text-[var(--adm-primary)] hover:underline"
+          >
+            Inspect
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeleteId(row.original._id)}
+            className="font-semibold text-red-600 hover:underline"
+          >
+            Delete
+          </button>
+        </div>
       ),
     },
   ];
@@ -267,14 +289,24 @@ export function SubmissionsCrmPanel() {
         description={active ? `${String(active.payload?.companyName || '')} • ${new Date(active.createdAt).toLocaleString()}` : ''}
         footer={
           active && (
-            <button
-              type="button"
-              onClick={() => void resendEmail(active._id)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[var(--adm-radius)] border border-[var(--adm-border)] px-4 text-xs font-semibold"
-            >
-              <Mail className="h-3.5 w-3.5" />
-              Resend Notification Email
-            </button>
+            <div className="flex w-full items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteId(active._id)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-[var(--adm-radius)] bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-700"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete Enquiry
+              </button>
+              <button
+                type="button"
+                onClick={() => void resendEmail(active._id)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-[var(--adm-radius)] border border-[var(--adm-border)] px-4 text-xs font-semibold"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                Resend Notification Email
+              </button>
+            </div>
           )
         }
       >
@@ -353,6 +385,18 @@ export function SubmissionsCrmPanel() {
           </div>
         )}
       </Drawer>
+
+      <ConfirmDialog
+        open={Boolean(deleteId)}
+        onOpenChange={(open) => !open && setDeleteId(null)}
+        title="Delete Enquiry?"
+        danger
+        confirmLabel="Delete Permanently"
+        description="This permanently removes the enquiry submission and its internal notes."
+        onConfirm={() => {
+          if (deleteId) void deleteSubmission(deleteId);
+        }}
+      />
     </div>
   );
 }

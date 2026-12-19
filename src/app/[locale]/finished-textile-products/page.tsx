@@ -1,9 +1,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
 import { FINISHED_PRODUCTS } from '@/data/catalogue';
 import { localizeFinished } from '@/lib/catalogue-i18n';
+import { fetchBootstrap, pickLoc } from '@/lib/cms';
 import { Locale } from '@/lib/i18n';
 import { PAGE_STRINGS } from '@/lib/page-i18n';
 import { buildMetadata } from '@/lib/seo';
@@ -24,9 +26,20 @@ export default async function FinishedProductsHub({
 }: {
   params: Promise<{ locale: string }>;
 }) {
+  await connection();
   const { locale } = await params;
   const loc = locale as Locale;
   const t = PAGE_STRINGS[loc].finished;
+  const bootstrap = await fetchBootstrap(loc, true);
+  const liveFinished = bootstrap?.finishedProducts || [];
+  const items =
+    liveFinished.length > 0
+      ? liveFinished.map((f) => ({
+          slug: f.slug,
+          name: pickLoc(f.name, loc, 'en') || f.slug,
+          intro: (pickLoc(f.intro, loc, 'en') || '').replace(/<[^>]+>/g, ' ').trim(),
+        }))
+      : FINISHED_PRODUCTS.map((raw) => localizeFinished(raw, loc));
 
   return (
     <div className="min-h-screen bg-white">
@@ -66,9 +79,7 @@ export default async function FinishedProductsHub({
         </div>
 
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {FINISHED_PRODUCTS.map((rawItem) => {
-            const item = localizeFinished(rawItem, loc);
-            return (
+          {items.map((item) => (
             <Link
               key={item.slug}
               href={`/${locale}/finished-textile-products/${item.slug}`}
@@ -80,8 +91,7 @@ export default async function FinishedProductsHub({
               <p className="mt-2 text-sm text-[#475569]">{item.intro}</p>
               <p className="mt-4 text-xs font-semibold text-[#0072BC]">{t.viewSpecs}</p>
             </Link>
-            );
-          })}
+          ))}
         </div>
       </main>
 

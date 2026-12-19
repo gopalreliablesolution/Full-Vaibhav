@@ -157,7 +157,7 @@ export function SchemaCrudPanel({
     const initial = item._id
       ? { ...item }
       : {
-          status: 'published',
+          status: 'draft',
           order: items.length + 1,
           ...(resource === 'applications' ? { kind: 'application' } : {}),
           ...(resource === 'attributes' ? { type: 'text', filterable: true, showOnCard: true } : {}),
@@ -262,23 +262,53 @@ export function SchemaCrudPanel({
     {
       id: 'actions',
       header: '',
-      cell: ({ row }) => (
-        <button
-          type="button"
-          onClick={() => void openEditor(row.original)}
-          className="font-semibold text-[var(--adm-primary)] hover:underline"
-        >
-          Edit
-        </button>
-      ),
+      cell: ({ row }) => {
+        const slug = String(row.original.slug || '');
+        const status = String(row.original.status || '');
+        let viewHref = '';
+        if (status === 'published' && slug) {
+          if (resource === 'categories') viewHref = `/en/fabrics/${slug}`;
+          else if (resource === 'finished-products') viewHref = `/en/finished-textile-products/${slug}`;
+          else if (resource === 'applications') viewHref = `/en/applications/${slug}`;
+          else if (resource === 'products') viewHref = `/en/fabrics?q=${encodeURIComponent(slug)}`;
+        }
+        return (
+          <div className="flex items-center justify-end gap-3">
+            {viewHref && (
+              <a
+                href={viewHref}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs font-medium text-[var(--adm-muted)] hover:text-[var(--adm-primary)] hover:underline"
+              >
+                View
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => void openEditor(row.original)}
+              className="font-semibold text-[var(--adm-primary)] hover:underline"
+            >
+              Edit
+            </button>
+          </div>
+        );
+      },
     },
   ];
+
+  const displayTitle =
+    schema?.title ||
+    resource
+      .split('-')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
 
   return (
     <div className="space-y-4">
       <PageHeader
-        title={schema?.title || resource}
-        description={`Manage ${schema?.title || resource} with localized fields, media, and version history.`}
+        title={displayTitle}
+        description={`Manage ${displayTitle} with localized fields, media, and version history.`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <input
