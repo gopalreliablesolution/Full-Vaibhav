@@ -15,14 +15,19 @@ export function Footer() {
   const t = bootstrap?.translations;
 
   const siteName = settingStr(s, 'brand.name', locale);
-  const logoRaw = settingStr(s, 'brand.logoLight', locale) || settingStr(s, 'brand.logo', locale);
+  const logoRaw =
+    settingStr(s, 'brand.logoUrl', locale) ||
+    settingStr(s, 'brand.logoLight', locale) ||
+    settingStr(s, 'brand.logo', locale);
   const logoUrl = resolveMediaUrl(logoRaw);
   const statement = settingStr(s, 'brand.tagline', locale) || tr(t, 'footer.statement');
   const ctaLabel = tr(t, 'footer.cta');
   const address = settingStr(s, 'contact.address', locale);
-  const email = settingStr(s, 'contact.email', locale);
-  const phone = settingStr(s, 'contact.phone', locale);
-  const whatsapp = settingStr(s, 'contact.whatsapp', locale).replace(/[^0-9]/g, '');
+  const email = settingStr(s, 'contact.emailSales', locale) || settingStr(s, 'contact.email', locale);
+  const phone = settingStr(s, 'contact.phonePrimary', locale) || settingStr(s, 'contact.phone', locale);
+  const whatsapp = (
+    settingStr(s, 'contact.whatsappNumber', locale) || settingStr(s, 'contact.whatsapp', locale)
+  ).replace(/[^0-9]/g, '');
   const copyrightRaw = settingStr(s, 'legal.copyright', locale) || tr(t, 'footer.copyright');
   const copyright = copyrightRaw ? copyrightRaw.replace(/\{year\}/g, String(new Date().getFullYear())) : '';
 

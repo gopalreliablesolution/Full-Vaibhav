@@ -8,8 +8,13 @@ export function WhatsAppFloating({ locale }: { locale: Locale }) {
   const { bootstrap } = useCms();
   const rtl = bootstrap?.activeLanguage ? bootstrap.activeLanguage.dir === 'rtl' : isRtlLocale(locale);
   const enabled = bootstrap?.settings?.['whatsapp.floatEnabled'];
-  const digits = settingStr(bootstrap?.settings, 'contact.whatsapp').replace(/[^0-9]/g, '');
-  const prefill = settingStr(bootstrap?.settings, 'contact.whatsappPrefill');
+  const digits = (
+    settingStr(bootstrap?.settings, 'contact.whatsappNumber', locale) ||
+    settingStr(bootstrap?.settings, 'contact.whatsapp', locale)
+  ).replace(/[^0-9]/g, '');
+  const prefill =
+    settingStr(bootstrap?.settings, 'contact.whatsappDefaultMessage', locale) ||
+    settingStr(bootstrap?.settings, 'contact.whatsappPrefill', locale);
   const label = tr(bootstrap?.translations, 'cta.whatsapp');
 
   // Golden Rule §1.1: WhatsApp empty or disabled -> does not render.

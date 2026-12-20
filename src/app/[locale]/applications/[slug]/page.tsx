@@ -60,7 +60,10 @@ export default async function ApplicationOrRegionDetail({
   const introHtml = sanitizeHtml(pickLoc(apiItem.intro, loc));
   const criteriaHtml = sanitizeHtml(pickLoc(apiItem.criteria, loc));
   const isRegion = apiItem.kind === 'region';
-  const whatsappDigits = settingStr(bootstrap?.settings, 'contact.whatsapp', loc).replace(/[^0-9]/g, '');
+  const whatsappDigits = (
+    settingStr(bootstrap?.settings, 'contact.whatsappNumber', loc) ||
+    settingStr(bootstrap?.settings, 'contact.whatsapp', loc)
+  ).replace(/[^0-9]/g, '');
   const whatsappHref = whatsappDigits
     ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(title)}`
     : '';

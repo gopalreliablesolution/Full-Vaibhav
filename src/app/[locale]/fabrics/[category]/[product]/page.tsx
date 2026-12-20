@@ -74,7 +74,10 @@ export default async function ProductDetailPage({
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://vaibhav-silks.vercel.app').replace(/\/$/, '');
   const productUrl = `${siteUrl}/${locale}/fabrics/${catSlug}/${prodSlug}`;
 
-  const whatsappDigits = settingStr(bootstrap?.settings, 'contact.whatsapp').replace(/[^0-9]/g, '');
+  const whatsappDigits = (
+    settingStr(bootstrap?.settings, 'contact.whatsappNumber', loc) ||
+    settingStr(bootstrap?.settings, 'contact.whatsapp', loc)
+  ).replace(/[^0-9]/g, '');
   const whatsappHref = whatsappDigits
     ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(`${qualityName} (${productUrl})`)}`
     : '';

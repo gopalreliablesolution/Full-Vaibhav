@@ -57,7 +57,9 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
   };
 
   const logoUrl = resolveMediaUrl(
-    settingStr(bootstrap?.settings, 'brand.logoLight', locale) ||
+    settingStr(bootstrap?.settings, 'brand.logoUrl', locale) ||
+      settingStr(bootstrap?.settings, 'brand.logoDarkUrl', locale) ||
+      settingStr(bootstrap?.settings, 'brand.logoLight', locale) ||
       settingStr(bootstrap?.settings, 'brand.logo', locale)
   );
   const siteName = settingStr(bootstrap?.settings, 'brand.name', locale);
