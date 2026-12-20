@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { pickLoc, resolveMediaUrl, settingStr, tr } from '@/lib/cms';
 import { DEFAULT_LOCALE, LOCALE_LABELS, Locale, SUPPORTED_LOCALES } from '@/lib/i18n';
 import { useCms } from './CmsProvider';
@@ -13,8 +13,25 @@ export function HeroHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [megaMenu, setMegaMenu] = useState<'fabrics' | 'finished' | null>(null);
   const [mobileSub, setMobileSub] = useState<'fabrics' | 'finished' | null>(null);
-  const hoverOpenedAtRef = useRef(0);
+  const headerRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setMegaMenu(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMegaMenu(null);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
   const trMap = bootstrap?.translations;
   const t = {
     home: tr(trMap, 'nav.home'),
@@ -62,8 +79,8 @@ export function HeroHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
   return (
     <>
       <div
+        ref={headerRef}
         className="pointer-events-none fixed inset-x-0 top-0 z-[70] mx-auto w-full max-w-[1200px] px-4 pt-5 sm:px-6 lg:px-8"
-        onMouseLeave={() => setMegaMenu(null)}
       >
         <header className="pointer-events-auto flex items-center justify-between gap-4 rounded-xl border border-[#E2E8F0]/80 bg-white/95 px-5 py-2.5 shadow-md backdrop-blur">
           {(logoUrl || siteName) ? (
@@ -84,28 +101,12 @@ export function HeroHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
               const subKey =
                 item.key === 'fabrics' || item.key === 'finished' ? item.key : null;
               return (
-                <div
-                  key={item.href}
-                  onMouseEnter={() => {
-                    if (subKey) {
-                      hoverOpenedAtRef.current = Date.now();
-                      setMegaMenu(subKey);
-                    } else {
-                      setMegaMenu(null);
-                    }
-                  }}
-                >
+                <div key={item.href}>
                   {subKey ? (
                     <button
                       type="button"
                       aria-expanded={megaMenu === subKey}
-                      onClick={() => {
-                        if (Date.now() - hoverOpenedAtRef.current < 400) {
-                          setMegaMenu(subKey);
-                          return;
-                        }
-                        setMegaMenu((prev) => (prev === subKey ? null : subKey));
-                      }}
+                      onClick={() => setMegaMenu((prev) => (prev === subKey ? null : subKey))}
                       className={`inline-flex items-center gap-1 whitespace-nowrap text-base font-medium transition-colors ${
                         megaMenu === subKey
                           ? 'text-[#0072BC]'
