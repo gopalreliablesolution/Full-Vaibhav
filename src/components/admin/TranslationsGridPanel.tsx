@@ -55,8 +55,44 @@ export function TranslationsGridPanel({ languages }: { languages: CmsLanguage[] 
         method: 'POST',
         body: JSON.stringify({ text: sourceText, source: 'en', target: targetLang }),
       });
-      if (res.ok && res.data?.text) {
-        const translated = res.data.text;
+      let translated = res.ok && res.data?.text ? res.data.text : '';
+
+      // Browser-side fallback when server IP (Render) is rate-limited (429)
+      if (!translated) {
+        try {
+          const gRes = await fetch(
+            `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${encodeURIComponent(
+              targetLang
+            )}&dt=t&q=${encodeURIComponent(sourceText)}`
+          );
+          if (gRes.ok) {
+            const gData = (await gRes.json()) as Array<Array<[string]>>;
+            translated = Array.isArray(gData?.[0])
+              ? gData[0].map((p) => (Array.isArray(p) ? p[0] : '')).join('')
+              : '';
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      if (!translated) {
+        try {
+          const mmRes = await fetch(
+            `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+              sourceText
+            )}&langpair=${encodeURIComponent(`en|${targetLang}`)}`
+          );
+          if (mmRes.ok) {
+            const mmData = (await mmRes.json()) as { responseData?: { translatedText?: string } };
+            translated = mmData?.responseData?.translatedText || '';
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      if (translated) {
         setRows((prev) =>
           prev.map((x) =>
             x._id === row._id ? { ...x, values: { ...x.values, [targetLang]: translated } } : x
