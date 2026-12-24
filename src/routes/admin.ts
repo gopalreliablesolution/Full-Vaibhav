@@ -690,7 +690,9 @@ router.delete('/media/:id', can('media', 'delete'), async (req: AuthRequest, res
   }
 });
 
-// Translations: Google Translate proxy (avoids browser CORS)
+// Translations: Google Translate + Lingva + MyMemory proxy (avoids browser CORS & Render 429s)
+const translationCache = new Map<string, string>();
+
 router.post('/translations/translate', can('translations', 'update'), async (req: AuthRequest, res, next) => {
   try {
     const { text, source, target } = z
@@ -701,47 +703,120 @@ router.post('/translations/translate', can('translations', 'update'), async (req
       })
       .parse(req.body);
 
-    let translated = '';
-
-    // 1. Try Google Translate first
-    try {
-      const googleUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
-        source
-      )}&tl=${encodeURIComponent(target)}&dt=t&q=${encodeURIComponent(text)}`;
-      const googleRes = await fetch(googleUrl, {
-        headers: { 'User-Agent': 'Mozilla/5.0' },
-      });
-      if (googleRes.ok) {
-        const data = (await googleRes.json()) as Array<Array<[string]>>;
-        translated = Array.isArray(data?.[0])
-          ? data[0].map((part) => (Array.isArray(part) ? part[0] : '')).join('')
-          : '';
-      }
-    } catch {
-      // Fall through to MyMemory fallback
-    }
-
-    // 2. Fallback to MyMemory API if Google rate-limits (429) or returns empty
-    if (!translated) {
-      const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
-        text
-      )}&langpair=${encodeURIComponent(`${source}|${target}`)}`;
-      const mmRes = await fetch(mmUrl);
-      if (!mmRes.ok) {
-        res.status(502).json({ error: `Translation service failed (${mmRes.status})` });
-        return;
-      }
-      const mmData = (await mmRes.json()) as {
-        responseData?: { translatedText?: string };
-      };
-      translated = mmData?.responseData?.translatedText || '';
-    }
-
-    if (!translated) {
-      res.status(502).json({ error: 'No translation returned' });
+    const cacheKey = `${source}:${target}:${text}`;
+    const cached = translationCache.get(cacheKey);
+    if (cached) {
+      res.json({ ok: true, text: cached });
       return;
     }
 
+    let translated = '';
+
+    // 1. Official Google Cloud Translation API if key configured
+    if (process.env.GOOGLE_TRANSLATE_API_KEY) {
+      try {
+        const gRes = await fetch(
+          `https://translation.googleapis.com/language/translate/v2?key=${encodeURIComponent(
+            process.env.GOOGLE_TRANSLATE_API_KEY
+          )}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ q: text, source, target, format: 'text' }),
+            signal: AbortSignal.timeout(5000),
+          }
+        );
+        if (gRes.ok) {
+          const gData = (await gRes.json()) as {
+            data?: { translations?: Array<{ translatedText?: string }> };
+          };
+          translated = gData?.data?.translations?.[0]?.translatedText || '';
+        }
+      } catch {
+        // fall through
+      }
+    }
+
+    // 2. Google Translate public endpoints (gtx & clients5)
+    if (!translated) {
+      const urls = [
+        `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
+          source
+        )}&tl=${encodeURIComponent(target)}&dt=t&q=${encodeURIComponent(text)}`,
+        `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${encodeURIComponent(
+          source
+        )}&tl=${encodeURIComponent(target)}&q=${encodeURIComponent(text)}`,
+      ];
+      for (const googleUrl of urls) {
+        try {
+          const googleRes = await fetch(googleUrl, {
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+            signal: AbortSignal.timeout(5000),
+          });
+          if (googleRes.ok) {
+            const data = (await googleRes.json()) as unknown;
+            if (Array.isArray(data) && Array.isArray(data[0])) {
+              translated = (data[0] as Array<[string]>).map((p) => (Array.isArray(p) ? p[0] : '')).join('');
+            } else if (Array.isArray(data) && typeof data[0] === 'string') {
+              translated = data[0];
+            }
+            if (translated) break;
+          }
+        } catch {
+          // try next
+        }
+      }
+    }
+
+    // 3. Lingva Translate instances (no rate-limit key required)
+    if (!translated) {
+      const lingvaHosts = ['https://lingva.ml', 'https://lingva.thedaviddelta.com'];
+      for (const host of lingvaHosts) {
+        try {
+          const lRes = await fetch(
+            `${host}/api/v1/${encodeURIComponent(source)}/${encodeURIComponent(target)}/${encodeURIComponent(text)}`,
+            { signal: AbortSignal.timeout(5000) }
+          );
+          if (lRes.ok) {
+            const lData = (await lRes.json()) as { translation?: string };
+            if (lData?.translation) {
+              translated = lData.translation;
+              break;
+            }
+          }
+        } catch {
+          // try next
+        }
+      }
+    }
+
+    // 4. MyMemory API with contact email (10x higher free quota)
+    if (!translated) {
+      try {
+        const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+          text
+        )}&langpair=${encodeURIComponent(`${source}|${target}`)}&de=admin@vaibhavsilks.com`;
+        const mmRes = await fetch(mmUrl, { signal: AbortSignal.timeout(5000) });
+        if (mmRes.ok) {
+          const mmData = (await mmRes.json()) as {
+            responseStatus?: number;
+            responseData?: { translatedText?: string };
+          };
+          if (mmData?.responseStatus !== 429 && mmData?.responseData?.translatedText) {
+            translated = mmData.responseData.translatedText;
+          }
+        }
+      } catch {
+        // fall through
+      }
+    }
+
+    if (!translated) {
+      res.status(502).json({ error: 'All translation providers are temporarily rate-limited. Please try again in a moment.' });
+      return;
+    }
+
+    translationCache.set(cacheKey, translated);
     res.json({ ok: true, text: translated });
   } catch (err) {
     next(err);
