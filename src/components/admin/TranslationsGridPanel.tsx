@@ -1,6 +1,6 @@
 'use client';
 
-import { Download, Plus, Save, ScanSearch, Trash2, Upload } from 'lucide-react';
+import { Download, Languages, Loader2, Plus, Save, ScanSearch, Trash2, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/admin/ui/AdminPrimitives';
@@ -21,6 +21,7 @@ export function TranslationsGridPanel({ languages }: { languages: CmsLanguage[] 
   const [q, setQ] = useState('');
   const [newNs, setNewNs] = useState('common');
   const [newKey, setNewKey] = useState('');
+  const [translatingKey, setTranslatingKey] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const res = await adminFetch<{ items: TranslationRow[] }>(
@@ -40,6 +41,35 @@ export function TranslationsGridPanel({ languages }: { languages: CmsLanguage[] 
       active = false;
     };
   }, [q]);
+
+  async function translateCell(row: TranslationRow, targetLang: string) {
+    const sourceText = row.values?.en?.trim();
+    if (!sourceText) {
+      toast.error('Please enter English (EN) text first');
+      return;
+    }
+    const cellKey = `${row._id}:${targetLang}`;
+    setTranslatingKey(cellKey);
+    try {
+      const res = await adminFetch<{ ok: boolean; text: string }>('/admin/translations/translate', {
+        method: 'POST',
+        body: JSON.stringify({ text: sourceText, source: 'en', target: targetLang }),
+      });
+      if (res.ok && res.data?.text) {
+        const translated = res.data.text;
+        setRows((prev) =>
+          prev.map((x) =>
+            x._id === row._id ? { ...x, values: { ...x.values, [targetLang]: translated } } : x
+          )
+        );
+        toast.success(`Translated to ${targetLang.toUpperCase()} — click Save to persist`);
+      } else {
+        toast.error(res.error || 'Translation failed');
+      }
+    } finally {
+      setTranslatingKey(null);
+    }
+  }
 
   async function saveRow(row: TranslationRow) {
     const res = await adminFetch(`/admin/translations/${row._id}`, {
@@ -251,25 +281,45 @@ export function TranslationsGridPanel({ languages }: { languages: CmsLanguage[] 
                   <div className="font-semibold text-[var(--adm-text)]">{prettyLabel}</div>
                   <div className="font-mono text-[10px] text-[var(--adm-muted)]">{row.fullKey}</div>
                 </td>
-                {languages.map((l) => (
+                {languages.map((l) => {
+                  const isTranslating = translatingKey === `${row._id}:${l.code}`;
+                  return (
                   <td key={l.code} className="px-2 py-1.5">
-                    <input
-                      type="text"
-                      dir={l.dir}
-                      value={row.values?.[l.code] || ''}
-                      onChange={(e) =>
-                        setRows((prev) =>
-                          prev.map((x) =>
-                            x._id === row._id
-                              ? { ...x, values: { ...x.values, [l.code]: e.target.value } }
-                              : x
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        dir={l.dir}
+                        value={row.values?.[l.code] || ''}
+                        onChange={(e) =>
+                          setRows((prev) =>
+                            prev.map((x) =>
+                              x._id === row._id
+                                ? { ...x, values: { ...x.values, [l.code]: e.target.value } }
+                                : x
+                            )
                           )
-                        )
-                      }
-                      className="h-8 w-full rounded border border-[var(--adm-border)] bg-[var(--adm-bg)] px-2 text-xs"
-                    />
+                        }
+                        className="h-8 w-full rounded border border-[var(--adm-border)] bg-[var(--adm-bg)] px-2 text-xs"
+                      />
+                      {l.code !== 'en' && (
+                        <button
+                          type="button"
+                          disabled={isTranslating}
+                          onClick={() => void translateCell(row, l.code)}
+                          title={`Translate from EN to ${l.code.toUpperCase()} with Google Translate`}
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[var(--adm-border)] bg-[var(--adm-surface-2)] text-[var(--adm-primary)] hover:bg-[var(--adm-surface)] disabled:opacity-50"
+                        >
+                          {isTranslating ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Languages className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      )}
+                    </div>
                   </td>
-                ))}
+                  );
+                })}
                 <td className="px-3 py-2 text-right">
                   <div className="flex items-center justify-end gap-1.5">
                     <button
