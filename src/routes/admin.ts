@@ -690,6 +690,64 @@ router.delete('/media/:id', can('media', 'delete'), async (req: AuthRequest, res
   }
 });
 
+// Translations: Google Translate proxy (avoids browser CORS)
+router.post('/translations/translate', can('translations', 'update'), async (req: AuthRequest, res, next) => {
+  try {
+    const { text, source, target } = z
+      .object({
+        text: z.string().min(1).max(5000),
+        source: z.string().min(2).max(10).default('en'),
+        target: z.string().min(2).max(10),
+      })
+      .parse(req.body);
+
+    let translated = '';
+
+    // 1. Try Google Translate first
+    try {
+      const googleUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
+        source
+      )}&tl=${encodeURIComponent(target)}&dt=t&q=${encodeURIComponent(text)}`;
+      const googleRes = await fetch(googleUrl, {
+        headers: { 'User-Agent': 'Mozilla/5.0' },
+      });
+      if (googleRes.ok) {
+        const data = (await googleRes.json()) as Array<Array<[string]>>;
+        translated = Array.isArray(data?.[0])
+          ? data[0].map((part) => (Array.isArray(part) ? part[0] : '')).join('')
+          : '';
+      }
+    } catch {
+      // Fall through to MyMemory fallback
+    }
+
+    // 2. Fallback to MyMemory API if Google rate-limits (429) or returns empty
+    if (!translated) {
+      const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+        text
+      )}&langpair=${encodeURIComponent(`${source}|${target}`)}`;
+      const mmRes = await fetch(mmUrl);
+      if (!mmRes.ok) {
+        res.status(502).json({ error: `Translation service failed (${mmRes.status})` });
+        return;
+      }
+      const mmData = (await mmRes.json()) as {
+        responseData?: { translatedText?: string };
+      };
+      translated = mmData?.responseData?.translatedText || '';
+    }
+
+    if (!translated) {
+      res.status(502).json({ error: 'No translation returned' });
+      return;
+    }
+
+    res.json({ ok: true, text: translated });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Translations: missing report + auto-register keys
 router.post('/translations/scan', can('translations', 'create'), async (req: AuthRequest, res, next) => {
   try {
