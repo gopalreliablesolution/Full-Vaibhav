@@ -129,6 +129,22 @@ router.use(
     searchFields: ['key'],
   })
 );
+const SYSTEM_PAGE_SLUGS = new Set([
+  'home',
+  'about-us',
+  'export',
+  'contact-us',
+  'catalogue',
+  'fabrics',
+  'finished-textile-products',
+  'applications',
+  'request-a-quote',
+  'thank-you',
+  'privacy-policy',
+  'terms',
+  '404',
+]);
+
 router.use(
   '/pages',
   createResourceRouter({
@@ -136,7 +152,8 @@ router.use(
     model: Page,
     schema: pageSchema,
     defaultSort: 'slug',
-    searchFields: ['slug', 'name.en', 'name.fr', 'name.ar', 'name.es'],
+    searchFields: ['slug', 'title.en', 'title.fr', 'title.ar', 'title.es'],
+    protectedSlugs: SYSTEM_PAGE_SLUGS,
   })
 );
 router.use(

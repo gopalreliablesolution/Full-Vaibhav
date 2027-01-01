@@ -14,6 +14,7 @@ export interface CrudResourceConfig<T extends Document> {
   defaultSort?: string;
   searchFields?: string[];
   revalidateTags?: string[];
+  protectedSlugs?: Set<string>;
   beforeWrite?: (data: Record<string, unknown>) => Promise<Record<string, unknown>> | Record<string, unknown>;
 }
 
@@ -144,6 +145,11 @@ export function createResourceRouter<T extends Document>(cfg: CrudResourceConfig
       }
 
       let data = cfg.schema.parse(req.body) as Record<string, unknown>;
+      const existingSlug = String((existing as Record<string, unknown>).slug || '');
+      if (cfg.protectedSlugs?.has(existingSlug) && typeof data.slug === 'string' && data.slug !== existingSlug) {
+        res.status(400).json({ error: `System page slug "/${existingSlug}" cannot be changed`, code: 'SYSTEM_PAGE_LOCKED' });
+        return;
+      }
       if (cfg.beforeWrite) data = await cfg.beforeWrite(data);
       if (data.status === 'published' && !(existing as Record<string, unknown>).publishedAt) {
         data.publishedAt = new Date();
@@ -172,6 +178,16 @@ export function createResourceRouter<T extends Document>(cfg: CrudResourceConfig
 
   router.delete('/:id', can(cfg.resource, 'delete'), async (req: AuthRequest, res, next) => {
     try {
+      const target = await cfg.model.findById(req.params.id).lean();
+      if (!target) {
+        res.status(404).json({ error: 'Not found', code: 'NOT_FOUND' });
+        return;
+      }
+      const targetSlug = String((target as Record<string, unknown>).slug || '');
+      if (cfg.protectedSlugs?.has(targetSlug)) {
+        res.status(403).json({ error: `System page "/${targetSlug}" cannot be deleted`, code: 'SYSTEM_PAGE_PROTECTED' });
+        return;
+      }
       const existing = await cfg.model.findByIdAndDelete(req.params.id).lean();
       if (!existing) {
         res.status(404).json({ error: 'Not found', code: 'NOT_FOUND' });
