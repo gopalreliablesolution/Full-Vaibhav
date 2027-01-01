@@ -43,10 +43,46 @@ export function LocalizedField({
       method: 'POST',
       body: JSON.stringify({ text: sourcePlain, source: defaultCode, target: targetCode }),
     });
-    if (!res.ok || !res.data?.text) {
+    let text = res.ok && res.data?.text ? res.data.text : '';
+
+    if (!text) {
+      try {
+        const gRes = await fetch(
+          `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
+            defaultCode
+          )}&tl=${encodeURIComponent(targetCode)}&dt=t&q=${encodeURIComponent(sourcePlain)}`
+        );
+        if (gRes.ok) {
+          const gData = (await gRes.json()) as Array<Array<[string]>>;
+          text = Array.isArray(gData?.[0])
+            ? gData[0].map((p) => (Array.isArray(p) ? p[0] : '')).join('')
+            : '';
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    if (!text) {
+      try {
+        const mmRes = await fetch(
+          `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+            sourcePlain
+          )}&langpair=${encodeURIComponent(`${defaultCode}|${targetCode}`)}`
+        );
+        if (mmRes.ok) {
+          const mmData = (await mmRes.json()) as { responseData?: { translatedText?: string } };
+          text = mmData?.responseData?.translatedText || '';
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    if (!text) {
       throw new Error(res.error || `Failed to translate to ${targetCode.toUpperCase()}`);
     }
-    return richText ? `<p>${res.data.text}</p>` : res.data.text;
+    return richText ? `<p>${text}</p>` : text;
   }
 
   async function handleTranslateSingle(targetCode: string) {
