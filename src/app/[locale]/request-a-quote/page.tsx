@@ -1,20 +1,16 @@
+import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { B2BEnquiryForm } from '@/components/B2BEnquiryForm';
+import { SystemPageDoc, generateSystemPageMetadata } from '@/components/CmsSystemPage';
 import { Footer } from '@/components/Footer';
+import { SectionRenderer } from '@/components/SectionRenderer';
 import { SiteHeader } from '@/components/SiteHeader';
-import { COMPANY_INFO } from '@/data/catalogue';
-import { Locale } from '@/lib/i18n';
-import { PAGE_STRINGS } from '@/lib/page-i18n';
-import { buildMetadata } from '@/lib/seo';
+import { fetchBootstrap, fetchPublic, pickLoc, settingStr } from '@/lib/cms';
+import { Locale, isValidLocale } from '@/lib/i18n';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  return buildMetadata({
-    title: 'Request a B2B Quote | Vaibhav Silks',
-    description:
-      'Submit your bulk woven fabric or finished textile requirements to Vaibhav Silks, Surat, India.',
-    locale: locale as Locale,
-    path: '/request-a-quote',
-  });
+  return generateSystemPageMetadata('request-a-quote', locale, '/request-a-quote');
 }
 
 export default async function RequestAQuotePage({
@@ -24,10 +20,34 @@ export default async function RequestAQuotePage({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ product?: string; quality?: string }>;
 }) {
+  await connection();
   const { locale } = await params;
+  if (!isValidLocale(locale)) notFound();
   const { product, quality } = await searchParams;
   const loc = locale as Locale;
-  const t = PAGE_STRINGS[loc].quote;
+
+  const [pageData, bootstrap] = await Promise.all([
+    fetchPublic<{ page: SystemPageDoc }>(
+      `/pages/request-a-quote?locale=${encodeURIComponent(loc)}`,
+      ['pages'],
+      true
+    ),
+    fetchBootstrap(loc, true),
+  ]);
+
+  if (!pageData?.page) notFound();
+
+  const sections = (pageData.page.sections || []).filter((s) => s.visible !== false && s.type !== 'form_embed');
+  const heroSec = sections.find((s) => s.type === 'hero')?.content;
+  const eyebrow = heroSec ? pickLoc(heroSec.eyebrow as Record<string, string>, loc) : '';
+  const heading = (heroSec && pickLoc(heroSec.heading as Record<string, string>, loc)) || pickLoc(pageData.page.title, loc);
+  const subheading = heroSec ? pickLoc(heroSec.subheading as Record<string, string>, loc) : '';
+  const extraSections = sections.filter((s) => s.type !== 'hero');
+
+  const s = bootstrap?.settings;
+  const email = settingStr(s, 'contact.emailSales', loc) || settingStr(s, 'contact.email', loc);
+  const phone = settingStr(s, 'contact.phonePrimary', loc) || settingStr(s, 'contact.phone', loc);
+  const address = settingStr(s, 'contact.address', loc);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
@@ -37,44 +57,52 @@ export default async function RequestAQuotePage({
         <div className="grid items-start gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-4">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0072BC]">
-                {t.eyebrow}
-              </span>
-              <h1 className="mt-2 text-3xl font-bold tracking-[-0.02em] text-[#0F172A] sm:text-4xl">
-                {t.h1}
-              </h1>
-              <p className="mt-3 text-sm leading-relaxed text-[#475569]">{t.intro}</p>
+              {eyebrow && (
+                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--vs-primary,#0072BC)]">
+                  {eyebrow}
+                </span>
+              )}
+              {heading && (
+                <h1 className="mt-2 text-3xl font-bold tracking-[-0.02em] text-[#0F172A] sm:text-4xl">
+                  {heading}
+                </h1>
+              )}
+              {subheading && (
+                <p className="mt-3 text-sm leading-relaxed text-[#475569]">{subheading}</p>
+              )}
             </div>
 
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
-                {t.nextTitle}
-              </h2>
-              <ol className="mt-4 space-y-3 text-sm text-[#475569]">
-                <li>
-                  <strong className="text-[#0F172A]">{t.step1Label}</strong> {t.step1Body}
-                </li>
-                <li>
-                  <strong className="text-[#0F172A]">{t.step2Label}</strong> {t.step2Body}
-                </li>
-                <li>
-                  <strong className="text-[#0F172A]">{t.step3Label}</strong> {t.step3Body}
-                </li>
-              </ol>
-            </div>
-
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 text-xs text-[#475569]">
-              <p className="font-semibold text-[#0F172A]">{t.directTitle}</p>
-              <p className="mt-2">{COMPANY_INFO.address}</p>
-              <p className="mt-2 tabular-nums" style={{ fontSize: 'large' }}>WhatsApp / Tel: {COMPANY_INFO.mobile}</p>
-              <p className="mt-1">Email: {COMPANY_INFO.emailSales}</p>
-            </div>
+            {(address || email || phone) && (
+              <div className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-white p-6 text-sm text-[#475569]">
+                {address && <p>{address}</p>}
+                {email && (
+                  <p>
+                    <a href={`mailto:${email}`} className="font-semibold text-[var(--vs-primary,#0072BC)] hover:underline">
+                      {email}
+                    </a>
+                  </p>
+                )}
+                {phone && (
+                  <p>
+                    <a href={`tel:${phone.replace(/\s+/g, '')}`} dir="ltr" className="font-semibold text-[#0F172A] hover:underline">
+                      {phone}
+                    </a>
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="lg:col-span-8">
             <B2BEnquiryForm locale={loc} defaultProduct={product || quality || ''} />
           </div>
         </div>
+
+        {extraSections.length > 0 && (
+          <div className="mt-10">
+            <SectionRenderer sections={extraSections} locale={loc} bootstrap={bootstrap} />
+          </div>
+        )}
       </main>
 
       <Footer />
