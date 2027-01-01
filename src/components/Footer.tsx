@@ -7,7 +7,11 @@ import { pickLoc, resolveMediaUrl, settingStr, tr } from '@/lib/cms';
 import { DEFAULT_LOCALE, isValidLocale } from '@/lib/i18n';
 import { useCms } from './CmsProvider';
 
-export function Footer() {
+export function Footer({
+  statsOverride,
+}: {
+  statsOverride?: Array<{ value: string; label: string }>;
+} = {}) {
   const params = useParams<{ locale?: string }>();
   const { locale: ctxLocale, bootstrap } = useCms();
   const locale = (params?.locale && isValidLocale(params.locale) ? params.locale : ctxLocale) || DEFAULT_LOCALE;
@@ -31,12 +35,15 @@ export function Footer() {
   const copyrightRaw = settingStr(s, 'legal.copyright', locale) || tr(t, 'footer.copyright');
   const copyright = copyrightRaw ? copyrightRaw.replace(/\{year\}/g, String(new Date().getFullYear())) : '';
 
-  const statsRaw = [
-    { value: settingStr(s, 'stats.establishedYear') || tr(t, 'footer.stat1.value'), label: tr(t, 'footer.stat1.label') },
-    { value: settingStr(s, 'stats.categoriesCount') || tr(t, 'footer.stat2.value'), label: tr(t, 'footer.stat2.label') },
-    { value: settingStr(s, 'stats.finishedLinesCount') || tr(t, 'footer.stat3.value'), label: tr(t, 'footer.stat3.label') },
-    { value: settingStr(s, 'stats.containerSupply') || tr(t, 'footer.stat4.value'), label: tr(t, 'footer.stat4.label') },
-  ].filter((st) => st.value || st.label);
+  const statsRaw =
+    statsOverride !== undefined
+      ? statsOverride.filter((st) => st.value || st.label)
+      : [
+          { value: settingStr(s, 'stats.establishedYear') || tr(t, 'footer.stat1.value'), label: tr(t, 'footer.stat1.label') },
+          { value: settingStr(s, 'stats.categoriesCount') || tr(t, 'footer.stat2.value'), label: tr(t, 'footer.stat2.label') },
+          { value: settingStr(s, 'stats.finishedLinesCount') || tr(t, 'footer.stat3.value'), label: tr(t, 'footer.stat3.label') },
+          { value: settingStr(s, 'stats.containerSupply') || tr(t, 'footer.stat4.value'), label: tr(t, 'footer.stat4.label') },
+        ].filter((st) => st.value || st.label);
 
   const footerNav = bootstrap?.navigation?.footer as
     | { items?: Array<{ label?: Record<string, string>; url?: string; visible?: boolean }> }

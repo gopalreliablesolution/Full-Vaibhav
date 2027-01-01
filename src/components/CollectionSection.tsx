@@ -14,13 +14,19 @@ const COLLECTION_IMAGES = [
   '/images/collection/c4.jpg',
 ];
 
-export function CollectionSection() {
+export function CollectionSection({
+  eyebrowOverride,
+  headingOverride,
+}: {
+  eyebrowOverride?: string;
+  headingOverride?: string;
+} = {}) {
   const params = useParams<{ locale?: string }>();
   const { locale: ctxLocale, bootstrap } = useCms();
   const locale = (params?.locale && isValidLocale(params.locale) ? params.locale : ctxLocale) || DEFAULT_LOCALE;
   const t = bootstrap?.translations;
-  const eyebrow = tr(t, 'collection.eyebrow');
-  const heading = tr(t, 'collection.heading');
+  const eyebrow = eyebrowOverride || tr(t, 'collection.eyebrow');
+  const heading = headingOverride || tr(t, 'collection.heading');
   const viewRange = tr(t, 'collection.viewRange');
   const viewAll = tr(t, 'collection.viewAll');
 

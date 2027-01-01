@@ -15,13 +15,19 @@ const SECTOR_CONFIG = [
   { image: '/images/sectors/s5.jpg', offset: 'lg:translate-y-0' },
 ];
 
-export function ApplicationsSection() {
+export function ApplicationsSection({
+  headingOverride,
+  subheadingOverride,
+}: {
+  headingOverride?: string;
+  subheadingOverride?: string;
+} = {}) {
   const params = useParams<{ locale?: string }>();
   const { locale: ctxLocale, bootstrap } = useCms();
   const locale = (params?.locale && isValidLocale(params.locale) ? params.locale : ctxLocale) || DEFAULT_LOCALE;
   const t = bootstrap?.translations;
-  const heading = tr(t, 'applications.heading');
-  const subheading = tr(t, 'applications.subheading');
+  const heading = headingOverride || tr(t, 'applications.heading');
+  const subheading = subheadingOverride || tr(t, 'applications.subheading');
 
   const sectors = (bootstrap?.applications || [])
     .filter((a) => a.kind === 'application')

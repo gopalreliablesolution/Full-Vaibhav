@@ -40,9 +40,40 @@ export default async function LocalizedHome({
 
   const [bootstrap, homePageData] = await Promise.all([
     fetchBootstrap(locale, true),
-    fetchPublic<{ page?: { sections?: Array<{ type: string; visible?: boolean; content?: Record<string, unknown> }> } }>('/pages/home', ['pages'], true),
+    fetchPublic<{ page?: { sections?: Array<{ id?: string; type: string; order?: number; visible?: boolean; content?: Record<string, unknown> }> } }>('/pages/home', ['pages'], true),
   ]);
-  const homeHeroSec = homePageData?.page?.sections?.find((s) => s.type === 'hero' && s.visible !== false)?.content;
+  const homeSections = homePageData?.page?.sections || [];
+  const heroSecObj = homeSections.find((s) => s.type === 'hero');
+  const heroVisible = heroSecObj ? heroSecObj.visible !== false : true;
+  const homeHeroSec = heroVisible ? heroSecObj?.content : undefined;
+
+  const statsSecObj = homeSections.find((s) => s.type === 'stats');
+  const statsOverride = statsSecObj
+    ? statsSecObj.visible === false
+      ? []
+      : (Array.isArray(statsSecObj.content?.items) ? (statsSecObj.content.items as Array<Record<string, unknown>>) : [])
+          .map((st) => ({
+            value: String(st.value || ''),
+            label: pickLoc(st.label as Record<string, string>, locale),
+          }))
+          .filter((st) => st.value || st.label)
+    : undefined;
+
+  const catSecObj = homeSections.find((s) => s.type === 'category_grid' || s.type === 'categories_grid');
+  const catVisible = catSecObj ? catSecObj.visible !== false : true;
+  const appSecObj = homeSections.find((s) => s.type === 'applications_grid');
+  const appVisible = appSecObj ? appSecObj.visible !== false : true;
+  const faqSecObj = homeSections.find((s) => s.type === 'faq');
+  const faqVisible = faqSecObj ? faqSecObj.visible !== false : true;
+  const faqItemsOverride =
+    faqSecObj && Array.isArray(faqSecObj.content?.items)
+      ? (faqSecObj.content.items as Array<Record<string, unknown>>)
+          .map((it) => ({
+            q: pickLoc(it.question as Record<string, string>, locale),
+            a: pickLoc(it.answer as Record<string, string>, locale),
+          }))
+          .filter((it) => it.q && it.a)
+      : undefined;
   const heroSubtitle =
     (homeHeroSec && pickLoc(homeHeroSec.eyebrow as Record<string, string>, locale)) ||
     bootstrap?.translations?.['hero.subtitle'] ||
@@ -143,13 +174,38 @@ export default async function LocalizedHome({
       <HeroHeader locale={locale} />
       <CurtainScrollShell
         slides={[
-          hero,
-          <CollectionSection key="col" />,
-          <ApplicationsSection key="app" />,
+          ...(heroVisible ? [hero] : []),
+          ...(catVisible
+            ? [
+                <CollectionSection
+                  key="col"
+                  eyebrowOverride={catSecObj?.content ? pickLoc(catSecObj.content.eyebrow as Record<string, string>, locale) : undefined}
+                  headingOverride={catSecObj?.content ? pickLoc(catSecObj.content.heading as Record<string, string>, locale) : undefined}
+                />,
+              ]
+            : []),
+          ...(appVisible
+            ? [
+                <ApplicationsSection
+                  key="app"
+                  headingOverride={appSecObj?.content ? pickLoc(appSecObj.content.heading as Record<string, string>, locale) : undefined}
+                  subheadingOverride={appSecObj?.content ? pickLoc(appSecObj.content.subheading as Record<string, string>, locale) : undefined}
+                />,
+              ]
+            : []),
           <QualitySplitSection key="qual" />,
-          <FaqSection key="faq" />,
+          ...(faqVisible
+            ? [
+                <FaqSection
+                  key="faq"
+                  eyebrowOverride={faqSecObj?.content ? pickLoc(faqSecObj.content.eyebrow as Record<string, string>, locale) : undefined}
+                  headingOverride={faqSecObj?.content ? pickLoc(faqSecObj.content.heading as Record<string, string>, locale) : undefined}
+                  itemsOverride={faqItemsOverride}
+                />,
+              ]
+            : []),
           <BlogSection key="blog" />,
-          <Footer key="foot" />,
+          <Footer key="foot" statsOverride={statsOverride} />,
         ]}
       />
     </main>

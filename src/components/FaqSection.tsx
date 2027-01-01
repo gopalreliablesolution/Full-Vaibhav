@@ -5,17 +5,28 @@ import { useState } from 'react';
 import { tr } from '@/lib/cms';
 import { useCms } from './CmsProvider';
 
-export function FaqSection() {
+export function FaqSection({
+  eyebrowOverride,
+  headingOverride,
+  itemsOverride,
+}: {
+  eyebrowOverride?: string;
+  headingOverride?: string;
+  itemsOverride?: Array<{ q: string; a: string }>;
+} = {}) {
   const { bootstrap } = useCms();
   const t = bootstrap?.translations;
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
-  const eyebrow = tr(t, 'faq.eyebrow');
-  const heading = tr(t, 'faq.heading');
+  const eyebrow = eyebrowOverride || tr(t, 'faq.eyebrow');
+  const heading = headingOverride || tr(t, 'faq.heading');
   const subheading = tr(t, 'faq.subheading');
-  const items = [1, 2, 3, 4, 5]
-    .map((i) => ({ q: tr(t, `faq.item${i}.q`), a: tr(t, `faq.item${i}.a`) }))
-    .filter((it) => it.q && it.a);
+  const items =
+    itemsOverride && itemsOverride.length > 0
+      ? itemsOverride.filter((it) => it.q && it.a)
+      : [1, 2, 3, 4, 5]
+          .map((i) => ({ q: tr(t, `faq.item${i}.q`), a: tr(t, `faq.item${i}.a`) }))
+          .filter((it) => it.q && it.a);
 
   if (!eyebrow && !heading && !subheading && items.length === 0) return null;
 
