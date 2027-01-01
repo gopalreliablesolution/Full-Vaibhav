@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { AdminShell, AdminTabKey } from '@/components/admin/AdminShell';
 import { DashboardPanel } from '@/components/admin/DashboardPanel';
 import { FormBuilderPanel } from '@/components/admin/FormBuilderPanel';
+import { NavigationBuilderPanel } from '@/components/admin/NavigationBuilderPanel';
 import { PageBuilderPanel } from '@/components/admin/PageBuilderPanel';
 import { RolesAndUsersPanel } from '@/components/admin/RolesAndUsersPanel';
 import { SchemaCrudPanel } from '@/components/admin/SchemaCrudPanel';
@@ -105,6 +106,7 @@ export default function AdminDashboardPage() {
       {tab === 'overview' && <DashboardPanel data={dashData} onNavigate={setTab} />}
       {tab === 'submissions' && <SubmissionsCrmPanel />}
       {tab === 'pages' && <PageBuilderPanel languages={languages} />}
+      {tab === 'navigation' && <NavigationBuilderPanel languages={languages} />}
       {tab === 'forms' && <FormBuilderPanel languages={languages} />}
       {tab === 'translations' && <TranslationsGridPanel languages={languages} />}
       {tab === 'roles' && <RolesAndUsersPanel />}

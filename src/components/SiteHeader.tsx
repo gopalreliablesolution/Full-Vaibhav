@@ -59,14 +59,45 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
     return `/${target}`;
   };
 
-  const navLinks = [
-    { href: `/${locale}`, label: t.home, key: 'home' as const },
-    { href: `/${locale}/about-us`, label: t.about, key: 'about' as const },
-    { href: `/${locale}/fabrics`, label: t.fabrics, key: 'fabrics' as const },
-    { href: `/${locale}/finished-textile-products`, label: t.finished, key: 'finished' as const },
-    { href: `/${locale}/export`, label: t.export, key: 'export' as const },
-    { href: `/${locale}/contact-us`, label: t.contact, key: 'contact' as const },
-  ];
+  const customHeaderItems = ((bootstrap?.navigation?.header?.items || []) as Array<{
+    id: string;
+    label?: Record<string, string>;
+    href?: string;
+    visible?: boolean;
+    order?: number;
+  }>)
+    .filter((it) => it.visible !== false)
+    .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+  const navLinks =
+    customHeaderItems.length > 0
+      ? customHeaderItems
+          .map((it) => {
+            const rawHref = it.href || '/';
+            const href = rawHref.startsWith('http')
+              ? rawHref
+              : rawHref === '/'
+                ? `/${locale}`
+                : `/${locale}${rawHref.startsWith('/') ? rawHref : `/${rawHref}`}`;
+            const key =
+              rawHref === '/'
+                ? ('home' as const)
+                : rawHref.includes('/fabrics')
+                  ? ('fabrics' as const)
+                  : rawHref.includes('/finished-textile-products')
+                    ? ('finished' as const)
+                    : ('custom' as const);
+            return { href, label: pickLoc(it.label, locale), key };
+          })
+          .filter((l) => l.label)
+      : [
+          { href: `/${locale}`, label: t.home, key: 'home' as const },
+          { href: `/${locale}/about-us`, label: t.about, key: 'about' as const },
+          { href: `/${locale}/fabrics`, label: t.fabrics, key: 'fabrics' as const },
+          { href: `/${locale}/finished-textile-products`, label: t.finished, key: 'finished' as const },
+          { href: `/${locale}/export`, label: t.export, key: 'export' as const },
+          { href: `/${locale}/contact-us`, label: t.contact, key: 'contact' as const },
+        ];
 
   const isActive = (href: string, key: string) => {
     if (key === 'home') return pathname === `/${locale}`;

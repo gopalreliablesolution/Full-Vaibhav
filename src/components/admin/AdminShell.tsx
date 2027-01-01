@@ -37,6 +37,7 @@ export type AdminTabKey =
   | 'overview'
   | 'submissions'
   | 'pages'
+  | 'navigation'
   | 'categories'
   | 'products'
   | 'finished-products'
@@ -69,6 +70,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     heading: 'Website Content',
     items: [
       { key: 'pages', label: 'Pages & Sections', icon: FileText },
+      { key: 'navigation', label: 'Navigation Menus', icon: Menu },
       { key: 'media', label: 'Media & Photos', icon: ImageIcon },
       { key: 'certifications', label: 'Certifications', icon: Award },
     ],
