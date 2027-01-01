@@ -3,8 +3,6 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
-import { findCategoryBySlug, toSlug } from '@/data/catalogue';
-import { localizeCategory } from '@/lib/catalogue-i18n';
 import { CmsCategory, CmsProduct, fetchPublic, pickLoc, resolveMediaUrl, sanitizeHtml, stripHtml } from '@/lib/cms';
 import { Locale } from '@/lib/i18n';
 import { buildMetadata } from '@/lib/seo';
@@ -14,6 +12,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ locale: string; category: string }>;
 }) {
+  await connection();
   const { locale, category: slug } = await params;
   const loc = locale as Locale;
   const live = await fetchPublic<{ category: CmsCategory; products: CmsProduct[] }>(
@@ -21,22 +20,18 @@ export async function generateMetadata({
     ['categories', 'products'],
     true
   );
-  if (live?.category) {
-    const name = pickLoc(live.category.name, loc, 'en') || live.category.slug;
-    return buildMetadata({
-      title: `${name} Manufacturer & Exporter in India | Vaibhav Silks`,
-      description: pickLoc(live.category.intro, loc, 'en') || `Explore ${name} from Vaibhav Silks, Surat.`,
-      locale: loc,
-      path: `/fabrics/${live.category.slug}`,
-    });
-  }
-  const cat = findCategoryBySlug(slug);
-  if (!cat) return {};
+  if (!live?.category) return {};
+  const name = pickLoc(live.category.name, loc);
+  if (!name) return {};
+  const seoTitle = pickLoc(live.category.seo?.title, loc) || name;
+  const seoDesc = pickLoc(live.category.seo?.description, loc) || stripHtml(pickLoc(live.category.intro, loc));
   return buildMetadata({
-    title: `${cat.name} Manufacturer & Exporter in India | Vaibhav Silks`,
-    description: `Explore ${cat.name} from Vaibhav Silks, Surat. ${cat.qualities.join(', ')}. Wholesale and bulk export enquiries.`,
+    title: seoTitle,
+    description: seoDesc,
+    ogImage: live.category.seo?.ogImage,
+    noIndex: live.category.seo?.noIndex,
     locale: loc,
-    path: `/fabrics/${cat.slug}`,
+    path: `/fabrics/${live.category.slug}`,
   });
 }
 
@@ -55,40 +50,22 @@ export default async function FabricCategoryPage({
     true
   );
 
-  const fallbackRaw = findCategoryBySlug(slug);
-  const fallback = fallbackRaw ? localizeCategory(fallbackRaw, loc) : undefined;
+  if (!live?.category) notFound();
 
-  if (!live?.category && !fallback) notFound();
-
-  const catName = live?.category
-    ? pickLoc(live.category.name, loc)
-    : fallback!.name;
+  const catName = pickLoc(live.category.name, loc);
   if (!catName) notFound();
-  const catIntro = live?.category
-    ? sanitizeHtml(pickLoc(live.category.intro, loc))
-    : fallback!.shortIntro;
-  const catRegional = live?.category
-    ? sanitizeHtml(pickLoc(live.category.regionalParagraph, loc))
-    : fallback?.regionalCopy || '';
-  const catImage = live?.category
-    ? resolveMediaUrl(live.category.heroImage)
-    : fallback!.image;
-  const catSlug = live?.category ? live.category.slug : fallback!.slug;
+  const catIntro = sanitizeHtml(pickLoc(live.category.intro, loc));
+  const catRegional = sanitizeHtml(pickLoc(live.category.regionalParagraph, loc));
+  const catImage = resolveMediaUrl(live.category.heroImage);
+  const catSlug = live.category.slug;
 
-  const productItems =
-    live?.category && live.products.length > 0
-      ? live.products
-          .map((p) => ({
-            slug: p.slug,
-            name: pickLoc(p.name, loc),
-            desc: stripHtml(pickLoc(p.description, loc)),
-          }))
-          .filter((p) => p.name)
-      : (fallback?.qualities || []).map((q) => ({
-          slug: toSlug(q),
-          name: q,
-          desc: '',
-        }));
+  const productItems = (live.products || [])
+    .map((p) => ({
+      slug: p.slug,
+      name: pickLoc(p.name, loc),
+      desc: stripHtml(pickLoc(p.description, loc)),
+    }))
+    .filter((p) => p.name);
 
   return (
     <div className="min-h-screen bg-white">

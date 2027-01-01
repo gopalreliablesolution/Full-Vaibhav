@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
-import { FINISHED_PRODUCTS } from '@/data/catalogue';
 import { CmsFinishedProduct, fetchBootstrap, fetchPublic, pickLoc, resolveMediaUrl, sanitizeHtml, settingStr, stripHtml } from '@/lib/cms';
 import { Locale } from '@/lib/i18n';
 import { buildBreadcrumbJsonLd, buildMetadata, buildProductJsonLd } from '@/lib/seo';
@@ -50,7 +49,6 @@ export default async function FinishedProductDetailPage({
     ),
     fetchBootstrap(loc, true),
   ]);
-  const staticItem = FINISHED_PRODUCTS.find((f) => f.slug === slug);
   const apiItem = apiRes?.finishedProduct || apiRes?.item;
   if (!apiItem) notFound();
 
@@ -62,7 +60,6 @@ export default async function FinishedProductDetailPage({
     name,
     introHtml: sanitizeHtml(rawIntro),
     introPlain: stripHtml(rawIntro),
-    products: staticItem?.products || '',
     fabrics: pickLoc(apiItem.fabricChoices, loc),
     dimensions: pickLoc(apiItem.dimensions, loc),
     finishing: pickLoc(apiItem.finishing, loc),
@@ -87,7 +84,6 @@ export default async function FinishedProductDetailPage({
   ]);
 
   const specRows = [
-    { label: 'Products Included', value: item.products },
     { label: 'Fabric Options', value: item.fabrics },
     { label: 'Dimensions', value: item.dimensions },
     { label: 'Finishing', value: item.finishing },

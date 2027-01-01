@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Footer } from '@/components/Footer';
 import { SiteHeader } from '@/components/SiteHeader';
-import { REGIONAL_MARKETS } from '@/data/catalogue';
 import { CmsApplication, fetchBootstrap, fetchPublic, pickLoc, resolveMediaUrl, sanitizeHtml, settingStr, stripHtml } from '@/lib/cms';
 import { Locale } from '@/lib/i18n';
 import { buildMetadata } from '@/lib/seo';
@@ -55,10 +54,12 @@ export default async function ApplicationOrRegionDetail({
   const title = pickLoc(apiItem.name, loc);
   if (!title) notFound();
 
-  const reg = REGIONAL_MARKETS.find((r) => r.slug === slug);
   const heroImage = resolveMediaUrl(apiItem.heroImage);
   const introHtml = sanitizeHtml(pickLoc(apiItem.intro, loc));
   const criteriaHtml = sanitizeHtml(pickLoc(apiItem.criteria, loc));
+  const sectionsList = (apiItem.sections || [])
+    .map((s) => ({ heading: pickLoc(s.heading, loc), body: sanitizeHtml(pickLoc(s.body, loc)) }))
+    .filter((s) => s.heading || s.body);
   const isRegion = apiItem.kind === 'region';
   const whatsappDigits = (
     settingStr(bootstrap?.settings, 'contact.whatsappNumber', loc) ||
@@ -102,15 +103,20 @@ export default async function ApplicationOrRegionDetail({
             />
           )}
 
-          {reg && (
+          {sectionsList.length > 0 && (
             <div className="mt-8 space-y-4">
-              {reg.highlights.map((h) => (
+              {sectionsList.map((s, idx) => (
                 <div
-                  key={h.region}
+                  key={idx}
                   className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5"
                 >
-                  <h2 className="text-base font-semibold text-[#0F172A]">{h.region}</h2>
-                  <p className="mt-1.5 text-sm text-[#475569]">{h.copy}</p>
+                  {s.heading && <h2 className="text-base font-semibold text-[#0F172A]">{s.heading}</h2>}
+                  {s.body && (
+                    <div
+                      className="prose mt-1.5 max-w-none text-sm text-[#475569]"
+                      dangerouslySetInnerHTML={{ __html: s.body }}
+                    />
+                  )}
                 </div>
               ))}
             </div>
