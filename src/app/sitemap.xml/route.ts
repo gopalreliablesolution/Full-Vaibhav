@@ -18,11 +18,11 @@ const STATIC_PATHS = [
 ];
 
 interface SitemapApiData {
-  pages?: Array<{ slug: string; title?: Record<string, string> }>;
-  categories?: Array<{ slug: string; name?: Record<string, string> }>;
-  products?: Array<{ slug: string; name?: Record<string, string>; categories?: Array<{ slug?: string }> }>;
-  finishedProducts?: Array<{ slug: string; name?: Record<string, string> }>;
-  applications?: Array<{ slug: string; name?: Record<string, string> }>;
+  pages?: Array<{ slug: string; title?: Record<string, string>; seo?: { noIndex?: boolean } }>;
+  categories?: Array<{ slug: string; name?: Record<string, string>; seo?: { noIndex?: boolean } }>;
+  products?: Array<{ slug: string; name?: Record<string, string>; categories?: Array<{ slug?: string }>; seo?: { noIndex?: boolean } }>;
+  finishedProducts?: Array<{ slug: string; name?: Record<string, string>; seo?: { noIndex?: boolean } }>;
+  applications?: Array<{ slug: string; name?: Record<string, string>; seo?: { noIndex?: boolean } }>;
   languages?: Array<{ code: string }>;
 }
 
@@ -54,38 +54,48 @@ export async function GET(request: NextRequest) {
     urls.push(`<url><loc>${locUrl}</loc></url>`);
   };
 
-  for (const p of STATIC_PATHS) {
-    for (const loc of locales) {
-      pushUrl(`/${loc}${p}`);
-    }
-  }
-
   if (live) {
     for (const p of live.pages || []) {
-      if (p.slug === 'home') continue;
+      if (p.seo?.noIndex || p.slug === '404' || p.slug === 'thank-you') continue;
+      if (p.slug === 'home') {
+        for (const loc of locales) {
+          if (hasLoc(p.title, loc)) pushUrl(`/${loc}`);
+        }
+        continue;
+      }
       for (const loc of locales) {
         if (hasLoc(p.title, loc)) pushUrl(`/${loc}/${p.slug}`);
       }
     }
     for (const cat of live.categories || []) {
+      if (cat.seo?.noIndex) continue;
       for (const loc of locales) {
         if (hasLoc(cat.name, loc)) pushUrl(`/${loc}/fabrics/${cat.slug}`);
       }
     }
     for (const prod of live.products || []) {
+      if (prod.seo?.noIndex) continue;
       const catSlug = prod.categories?.[0]?.slug || 'all';
       for (const loc of locales) {
         if (hasLoc(prod.name, loc)) pushUrl(`/${loc}/fabrics/${catSlug}/${prod.slug}`);
       }
     }
     for (const fin of live.finishedProducts || []) {
+      if (fin.seo?.noIndex) continue;
       for (const loc of locales) {
         if (hasLoc(fin.name, loc)) pushUrl(`/${loc}/finished-textile-products/${fin.slug}`);
       }
     }
     for (const app of live.applications || []) {
+      if (app.seo?.noIndex) continue;
       for (const loc of locales) {
         if (hasLoc(app.name, loc)) pushUrl(`/${loc}/applications/${app.slug}`);
+      }
+    }
+  } else {
+    for (const p of STATIC_PATHS) {
+      for (const loc of locales) {
+        pushUrl(`/${loc}${p}`);
       }
     }
   }
