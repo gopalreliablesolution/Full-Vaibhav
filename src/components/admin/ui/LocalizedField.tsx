@@ -137,16 +137,14 @@ export function LocalizedField({
                 key={lang.code}
                 type="button"
                 onClick={() => setActive(lang.code)}
-                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold uppercase transition ${
-                  active === lang.code
+                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold uppercase transition ${active === lang.code
                     ? 'bg-[var(--adm-primary)] text-[var(--adm-primary-fg)]'
                     : 'bg-[var(--adm-surface-2)] text-[var(--adm-muted)] hover:text-[var(--adm-text)]'
-                }`}
+                  }`}
               >
                 <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    hasVal ? 'bg-emerald-400' : 'bg-amber-400'
-                  }`}
+                  className={`h-1.5 w-1.5 rounded-full ${hasVal ? 'bg-emerald-400' : 'bg-amber-400'
+                    }`}
                 />
                 {lang.code}
               </button>
