@@ -65,6 +65,7 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
     href?: string;
     visible?: boolean;
     order?: number;
+    openInNewTab?: boolean;
   }>)
     .filter((it) => it.visible !== false)
     .sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -87,16 +88,16 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
                   : rawHref.includes('/finished-textile-products')
                     ? ('finished' as const)
                     : ('custom' as const);
-            return { href, label: pickLoc(it.label, locale), key };
+            return { href, label: pickLoc(it.label, locale), key, openInNewTab: !!it.openInNewTab };
           })
           .filter((l) => l.label)
       : [
-          { href: `/${locale}`, label: t.home, key: 'home' as const },
-          { href: `/${locale}/about-us`, label: t.about, key: 'about' as const },
-          { href: `/${locale}/fabrics`, label: t.fabrics, key: 'fabrics' as const },
-          { href: `/${locale}/finished-textile-products`, label: t.finished, key: 'finished' as const },
-          { href: `/${locale}/export`, label: t.export, key: 'export' as const },
-          { href: `/${locale}/contact-us`, label: t.contact, key: 'contact' as const },
+          { href: `/${locale}`, label: t.home, key: 'home' as const, openInNewTab: false },
+          { href: `/${locale}/about-us`, label: t.about, key: 'about' as const, openInNewTab: false },
+          { href: `/${locale}/fabrics`, label: t.fabrics, key: 'fabrics' as const, openInNewTab: false },
+          { href: `/${locale}/finished-textile-products`, label: t.finished, key: 'finished' as const, openInNewTab: false },
+          { href: `/${locale}/export`, label: t.export, key: 'export' as const, openInNewTab: false },
+          { href: `/${locale}/contact-us`, label: t.contact, key: 'contact' as const, openInNewTab: false },
         ];
 
   const isActive = (href: string, key: string) => {
@@ -156,6 +157,8 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
                 ) : (
                   <Link
                     href={item.href}
+                    target={item.openInNewTab ? '_blank' : undefined}
+                    rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
                     className={`whitespace-nowrap text-base font-medium transition-colors ${
                       isActive(item.href, item.key)
                         ? 'text-[#0072BC]'
@@ -309,6 +312,8 @@ export function SiteHeader({ locale = DEFAULT_LOCALE }: { locale?: Locale }) {
                         <Link
                           key={item.href}
                           href={item.href}
+                          target={item.openInNewTab ? '_blank' : undefined}
+                          rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
                           onClick={() => setDrawerOpen(false)}
                           className={`rounded-lg px-3 py-2 text-sm font-medium ${
                             isActive(item.href, item.key)
