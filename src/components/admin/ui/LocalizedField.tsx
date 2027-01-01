@@ -1,7 +1,9 @@
 'use client';
 
-import { Copy } from 'lucide-react';
+import { Copy, Languages, Loader2 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
+import { adminFetch } from '@/lib/adminClient';
 import { CmsLanguage } from '@/lib/cms';
 import { RichTextEditor } from './RichTextEditor';
 
@@ -26,9 +28,63 @@ export function LocalizedField({
 }) {
   const defaultCode = languages.find((l) => l.isDefault)?.code || languages[0]?.code || 'en';
   const [active, setActive] = useState(defaultCode);
+  const [translating, setTranslating] = useState<string | null>(null);
   const currentLang = languages.find((l) => l.code === active) || languages[0];
   const map = value || {};
   const val = map[active] || '';
+  const sourceRaw = map[defaultCode] || '';
+  const sourcePlain = richText
+    ? sourceRaw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+    : sourceRaw.trim();
+  const otherLangs = languages.filter((l) => l.code !== defaultCode);
+
+  async function runTranslate(targetCode: string): Promise<string> {
+    const res = await adminFetch<{ ok: boolean; text: string }>('/admin/translations/translate', {
+      method: 'POST',
+      body: JSON.stringify({ text: sourcePlain, source: defaultCode, target: targetCode }),
+    });
+    if (!res.ok || !res.data?.text) {
+      throw new Error(res.error || `Failed to translate to ${targetCode.toUpperCase()}`);
+    }
+    return richText ? `<p>${res.data.text}</p>` : res.data.text;
+  }
+
+  async function handleTranslateSingle(targetCode: string) {
+    if (!sourcePlain) {
+      toast.error(`Please enter ${defaultCode.toUpperCase()} text first`);
+      return;
+    }
+    setTranslating(targetCode);
+    try {
+      const translated = await runTranslate(targetCode);
+      onChange({ ...map, [targetCode]: translated });
+      toast.success(`Translated to ${targetCode.toUpperCase()}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Translation failed');
+    } finally {
+      setTranslating(null);
+    }
+  }
+
+  async function handleTranslateAll() {
+    if (!sourcePlain) {
+      toast.error(`Please enter ${defaultCode.toUpperCase()} text first`);
+      return;
+    }
+    setTranslating('all');
+    try {
+      const next = { ...map };
+      for (const lang of otherLangs) {
+        next[lang.code] = await runTranslate(lang.code);
+      }
+      onChange(next);
+      toast.success(`Translated to ${otherLangs.map((l) => l.code.toUpperCase()).join(', ')}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Translation failed');
+    } finally {
+      setTranslating(null);
+    }
+  }
 
   return (
     <div className="space-y-1.5">
@@ -63,16 +119,47 @@ export function LocalizedField({
         </div>
       </div>
 
-      {active !== defaultCode && map[defaultCode] && (
-        <div className="flex items-center justify-end gap-3 text-[11px]">
-          <button
-            type="button"
-            onClick={() => onChange({ ...map, [active]: map[defaultCode] })}
-            className="inline-flex items-center gap-1 text-[var(--adm-primary)] hover:underline"
-          >
-            <Copy className="h-3 w-3" />
-            Copy from {defaultCode.toUpperCase()}
-          </button>
+      {sourcePlain && otherLangs.length > 0 && (
+        <div className="flex flex-wrap items-center justify-end gap-3 text-[11px]">
+          {active === defaultCode ? (
+            <button
+              type="button"
+              disabled={translating !== null}
+              onClick={() => void handleTranslateAll()}
+              className="inline-flex items-center gap-1 font-semibold text-[var(--adm-primary)] hover:underline disabled:opacity-50"
+            >
+              {translating === 'all' ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Languages className="h-3 w-3" />
+              )}
+              Google Translate All ({otherLangs.map((l) => l.code.toUpperCase()).join(' / ')})
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => onChange({ ...map, [active]: map[defaultCode] })}
+                className="inline-flex items-center gap-1 text-[var(--adm-muted)] hover:text-[var(--adm-text)] hover:underline"
+              >
+                <Copy className="h-3 w-3" />
+                Copy from {defaultCode.toUpperCase()}
+              </button>
+              <button
+                type="button"
+                disabled={translating !== null}
+                onClick={() => void handleTranslateSingle(active)}
+                className="inline-flex items-center gap-1 font-semibold text-[var(--adm-primary)] hover:underline disabled:opacity-50"
+              >
+                {translating === active ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Languages className="h-3 w-3" />
+                )}
+                Google Translate ({active.toUpperCase()})
+              </button>
+            </>
+          )}
         </div>
       )}
 
