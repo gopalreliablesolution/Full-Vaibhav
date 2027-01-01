@@ -52,7 +52,9 @@ export default async function LocalizedHome({
     bootstrap?.translations?.['hero.h1'] ||
     '';
   const heroExplore =
-    (homeHeroSec && pickLoc(homeHeroSec.ctaLabel as Record<string, string>, locale)) ||
+    (homeHeroSec &&
+      (pickLoc(homeHeroSec.primaryCtaLabel as Record<string, string>, locale) ||
+        pickLoc(homeHeroSec.ctaLabel as Record<string, string>, locale))) ||
     bootstrap?.translations?.['hero.explore'] ||
     '';
 
@@ -60,7 +62,8 @@ export default async function LocalizedHome({
     (homeHeroSec && typeof homeHeroSec.video === 'string' && resolveMediaUrl(homeHeroSec.video)) ||
     resolveMediaUrl(settingStr(bootstrap?.settings, 'hero.video', locale));
   const heroImage =
-    (homeHeroSec && typeof homeHeroSec.image === 'string' && resolveMediaUrl(homeHeroSec.image)) ||
+    (homeHeroSec &&
+      resolveMediaUrl(String(homeHeroSec.imageUrl || homeHeroSec.image || ''))) ||
     resolveMediaUrl(settingStr(bootstrap?.settings, 'hero.image', locale));
   const heroPoster =
     (homeHeroSec && typeof homeHeroSec.poster === 'string' && resolveMediaUrl(homeHeroSec.poster)) ||

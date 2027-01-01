@@ -158,6 +158,22 @@ function SortableSectionRow({
   );
 }
 
+const SYSTEM_PAGE_SLUGS = new Set([
+  'home',
+  'about-us',
+  'export',
+  'contact-us',
+  'catalogue',
+  'fabrics',
+  'finished-textile-products',
+  'applications',
+  'request-a-quote',
+  'thank-you',
+  'privacy-policy',
+  'terms',
+  '404',
+]);
+
 export function PageBuilderPanel({ languages }: { languages: CmsLanguage[] }) {
   const defaultLang = languages.find((l) => l.isDefault)?.code || languages[0]?.code || 'en';
   const [pages, setPages] = useState<PageItem[]>([]);
@@ -326,7 +342,7 @@ export function PageBuilderPanel({ languages }: { languages: CmsLanguage[] }) {
             >
               Open Builder
             </button>
-            {row.original._id && row.original.slug !== 'home' && (
+            {row.original._id && !SYSTEM_PAGE_SLUGS.has(row.original.slug) && (
               <button
                 type="button"
                 onClick={() => setDeletePageTarget(row.original)}
@@ -441,7 +457,7 @@ export function PageBuilderPanel({ languages }: { languages: CmsLanguage[] }) {
               <Code2 className="h-3.5 w-3.5" />
               Advanced
             </button>
-            {editing._id && editing.slug !== 'home' && (
+            {editing._id && !SYSTEM_PAGE_SLUGS.has(editing.slug) && (
               <button
                 type="button"
                 onClick={() => setDeletePageTarget(editing)}
@@ -617,12 +633,25 @@ export function PageBuilderPanel({ languages }: { languages: CmsLanguage[] }) {
                 onChange={(title) => commitChange({ ...editing, title })}
                 languages={languages}
               />
-              <SlugField
-                label="Page Slug"
-                value={editing.slug}
-                sourceText={editing.title?.[defaultLang]}
-                onChange={(slug) => commitChange({ ...editing, slug })}
-              />
+              {SYSTEM_PAGE_SLUGS.has(editing.slug) ? (
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[var(--adm-text)]">Page Slug</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={editing.slug}
+                    className="h-9 w-full cursor-not-allowed rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-surface-2)] px-3 font-mono text-xs text-[var(--adm-muted)]"
+                  />
+                  <p className="text-[11px] text-[var(--adm-muted)]">System page slug is locked.</p>
+                </div>
+              ) : (
+                <SlugField
+                  label="Page Slug"
+                  value={editing.slug}
+                  sourceText={editing.title?.[defaultLang]}
+                  onChange={(slug) => commitChange({ ...editing, slug })}
+                />
+              )}
             </div>
           ) : rightTab === 'seo' ? (
             <div className="space-y-4">
@@ -706,6 +735,23 @@ export function PageBuilderPanel({ languages }: { languages: CmsLanguage[] }) {
                         label="Background Image"
                         value={String(selectedSec.content.imageUrl || '')}
                         onChange={(imageUrl) => updateSectionContent(selectedSec.id, { imageUrl })}
+                      />
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-[var(--adm-text)]">
+                          Background Video URL (.mp4)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="/videos/hero-video.mp4"
+                          value={String(selectedSec.content.video || '')}
+                          onChange={(e) => updateSectionContent(selectedSec.id, { video: e.target.value })}
+                          className="h-9 w-full rounded-[var(--adm-radius)] border border-[var(--adm-border)] bg-[var(--adm-surface)] px-3 text-xs"
+                        />
+                      </div>
+                      <MediaPicker
+                        label="Video Poster Image"
+                        value={String(selectedSec.content.poster || '')}
+                        onChange={(poster) => updateSectionContent(selectedSec.id, { poster })}
                       />
                       <LocalizedField
                         label="Primary CTA Label"
